@@ -106,11 +106,25 @@ Es el entorno accesible públicamente donde se ejecuta la versión estable de **
 
 * **Plataforma PaaS — Render.com**:
   * Elegimos Render frente a administrar un servidor VPS propio (con Nginx, certificados TLS, Watchtower y webhooks manuales) porque evita mantener máquinas configuradas a mano difíciles de reproducir (*servidores copo de nieve*), gestiona HTTPS automáticamente y el repositorio ya incluye `Dockerfile.render` y `render_entrypoint.sh` preparados para ello.
-* **Empaquetado reproducible (imagen Docker multi-etapa)**:
+* **Empaquetado reproducible y despliegue mediante imagen inmutable (`CD_dockerhub.yml` + `CD_render.yml`)**:
   * `docker/images/Dockerfile.render` construye la imagen en dos etapas sobre `python:3.13-slim`: una etapa `builder` que compila las dependencias necesarias dentro de un entorno virtual `/opt/venv` y una etapa final ligera que solo incluye el runtime, `mariadb-client`, el código de `app/`, `migrations/`, `pyproject.toml` y los scripts de arranque.
-  * Al arrancar el contenedor, `render_entrypoint.sh` espera a la disponibilidad de MariaDB (`scripts/wait-for-db.sh`), aplica las migraciones pendientes con `flask db upgrade` y lanza la aplicación con **Gunicorn** en el puerto dinámico `${PORT:-80}` (exponiendo `80` por defecto en `Dockerfile.render`).
-* **Base de datos externa**:
-  * MariaDB alojada en un proveedor gestionado con capa gratuita (como **filess.io**), conectada mediante variables de entorno (`MARIADB_HOSTNAME`, `MARIADB_PORT`, `MARIADB_DATABASE`, `MARIADB_USER`, `MARIADB_PASSWORD`). El arranque de la aplicación (`app/__init__.py`) respeta explícitamente puertos personalizados mediante `MARIADB_PORT`.
+  * Tras finalizar `CI_full.yml` en verde sobre `main` (o al publicar una etiqueta SemVer `v*`), `CD_dockerhub.yml` construye y publica la imagen inmutable en Docker Hub (`docker.io/<usuario>/film-hub`) con las etiquetas `sha-<short_sha>`, `main-<short_sha>` (o `vX.Y.Z`) y el alias `prod`.
+  * El servicio web de PROD en Render se aprovisiona en modo **Existing Image** (desplegando desde Docker Hub en lugar de recompilar desde el repositorio Git), con **Auto-Deploy desactivado** y *Health Check Path* en `/health`.
+  * `CD_render.yml` ejecuta primero el *CI Gate* completo (comprobando los 6 checks de Nivel 1 y Nivel 2 sobre el commit), queda a la espera de aprobación manual en el entorno protegido `production`, dispara el *Deploy Hook* de Render fijando la imagen inmutable mediante `?imgURL=docker.io/<usuario>/film-hub:sha-<short_sha>` y valida la puesta en marcha con el *smoke test* automático contra `${RENDER_PROD_URL}/health` (`HTTP 200`, `{"status": "ok", "database": "ok"}`).
+* **Base de datos externa e inicialización en PROD**:
+  * MariaDB alojada en un proveedor gestionado con capa gratuita (**filess.io**), totalmente independiente de la instancia de PRE (`#17`), conectada mediante variables de entorno (`MARIADB_HOSTNAME`, `MARIADB_PORT`, `MARIADB_DATABASE`, `MARIADB_USER`, `MARIADB_PASSWORD`). El arranque de la aplicación (`app/__init__.py`) respeta explícitamente puertos personalizados mediante `MARIADB_PORT`.
+  * Al arrancar el contenedor, `render_entrypoint.sh` espera a la disponibilidad de MariaDB (`scripts/wait-for-db.sh`), aplica automáticamente las migraciones pendientes con `flask db upgrade` y lanza la aplicación con **Gunicorn** en el puerto dinámico `${PORT:-80}` (exponiendo `80` por defecto en `Dockerfile.render`). No ejecuta `rosemary db:seed` automáticamente para no introducir datos de prueba en producción; si se requiere promocionar un usuario administrador tras registrarlo en la web, se aplica `rosemary user:promote <email>`.
+* **Variables de entorno obligatorias en Render PROD**:
+  * `FLASK_ENV=production`
+  * `FLASK_APP_NAME="Film-Hub"`
+  * `SECRET_KEY` (clave aleatoria segura)
+  * `DOMAIN=film-hub-prod.onrender.com` (dominio asignado por Render PROD)
+  * `MARIADB_HOSTNAME`, `MARIADB_PORT`, `MARIADB_DATABASE`, `MARIADB_USER`, `MARIADB_PASSWORD` (credenciales de la BD MariaDB PROD)
+* **Estado de aprovisionamiento PROD (`#20`)**:
+  * **URL pública operativa:** `https://film-hub-prod.onrender.com` (servicio web en Render.com sobre imagen inmutable de Docker Hub, plan gratuito, Auto-Deploy desactivado y *Health Check* en `/health`).
+  * **Base de datos:** instancia MariaDB PROD independiente de PRE en `filess.io`.
+  * **Entorno protegido en GitHub (`production`):** configurado en `Egc-FilmHub/Film-Hub` con revisores obligatorios (`@LuisLucena5` y `@CGD5709`), restricción de despliegue a la rama `main`, secreto `RENDER_DEPLOY_HOOK_URL` y variable `RENDER_PROD_URL=https://film-hub-prod.onrender.com`.
+  * **Verificación en vivo (`06/12/2026`):** primer despliegue continuo real desde `main` aprobado manualmente mediante `CD_render.yml`, con migraciones (`flask db upgrade`) aplicadas sin errores, *smoke test* `/health` en verde y navegación pública operativa en `https://film-hub-prod.onrender.com`.
 * **Limitaciones conocidas y asumidas**:
   * **Arranque en frío (*cold start*)**: el plan gratuito de Render suspende el servicio tras periodos de inactividad, por lo que la primera petición puede tardar unos segundos en responder.
   * **Sistema de ficheros efímero**: al redesplegar o reiniciar el contenedor en el plan gratuito, los archivos guardados únicamente en disco local del contenedor pueden perderse; los metadatos persistentes viven siempre en MariaDB y los depósitos simulados se apoyan en `fakenodo`.
@@ -127,7 +141,7 @@ Para mantener la trazabilidad y la seguridad en todos los entornos, aplicamos la
    * En el repositorio solo se versionan plantillas de ejemplo sin datos reales: `.env.docker.example`, `.env.local.example`, `.env.docker.production.example` y `.env.vagrant.example`.
 2. **Protección de secretos**:
    * El fichero `.env` real está excluido explícitamente en `.gitignore`.
-   * En GitHub Actions, el secreto `RENDER_DEPLOY_HOOK_URL` se almacena exclusivamente en el entorno protegido `production` de GitHub.
+   * En GitHub Actions, el secreto `RENDER_DEPLOY_HOOK_URL` y la variable `RENDER_PROD_URL` se almacenan exclusivamente en el entorno protegido `production` de GitHub, mientras que `DOCKERHUB_USERNAME` y `DOCKERHUB_TOKEN` se gestionan como secretos de repositorio para la publicación de imágenes inmutables.
    * En Render (tanto *staging* como producción), `SECRET_KEY` (obligatoria en `ProductionConfig`) y las credenciales de MariaDB se configuran desde el panel de variables de entorno de la plataforma.
 3. **Activación declarativa de funcionalidades por entorno**:
    * El archivo `pyproject.toml` (`[tool.splent]`) declara de forma explícita qué módulos (`features`, `features_dev`, `features_prod`) se cargan según el entorno (`dev` frente a `prod`). Esto nos permite controlar qué se activa en cada entorno sin añadir herramientas externas de *feature flags*.
@@ -143,7 +157,7 @@ Para mantener la trazabilidad y la seguridad en todos los entornos, aplicamos la
 En Film-Hub hemos optado por **Entrega Continua (*Continuous Delivery*)** con aprobación manual para pasar a producción:
 
 * Como trabajamos con **EGCFlow sin Pull Requests internas** (integraciones por `git merge` en local), un despliegue automático inmediato tras cada `push` a `main` podría publicar un error humano sin filtro previo.
-* Con `CD_render.yml`, tras finalizar en verde `CI_full.yml` sobre `main`, el flujo queda en espera en el entorno `production` de GitHub hasta que el responsable de DevOps aprueba explícitamente el disparo del *Deploy Hook* de Render.
+* Con `CD_dockerhub.yml` y `CD_render.yml`, tras finalizar en verde `CI_full.yml` sobre `main` y publicarse la imagen inmutable en Docker Hub, el flujo valida el *CI Gate* completo y queda en espera en el entorno `production` de GitHub hasta que uno de los revisores autorizados aprueba explícitamente el disparo del *Deploy Hook* de Render y la ejecución del *smoke test* sobre `/health`.
 * Asimismo, descartamos estrategias de *rollout* progresivo (*canary releases*, despliegue *blue-green* o balanceo de tráfico por porcentajes), ya que requieren múltiples instancias y observabilidad avanzada que no se justifican para el alcance y recursos de nuestro equipo.
 
 ### 4.2. Recuperación ante Fallos: *Rollback* y *Rollforward*
@@ -153,7 +167,7 @@ Asumiendo que incluso con CI/CD y preproducción puede llegar un fallo a producc
 * ***Rollback* (vuelta atrás rápida)**:
   * **Cuándo usarlo**: si el fallo aparece justo tras un despliegue y **no** ha habido migraciones destructivas en MariaDB (cuando la versión anterior sigue siendo compatible con el esquema y datos actuales).
   * **Cómo ejecutarlo**:
-    1. Desde el panel de **Render.com**, seleccionar el último despliegue estable anterior y pulsar **Rollback** (recuperación en pocos minutos sin rehacer el código).
+    1. Desde GitHub Actions (`CD_render.yml` mediante `workflow_dispatch`), indicar en el parámetro `image_tag` la etiqueta inmutable de Docker Hub de la última versión estable anterior (por ejemplo `sha-<short_sha>` o `v1.0.0`) y aprobar el despliegue en `production`, o bien pulsar **Rollback** desde el panel de **Render.com** (recuperación en pocos minutos sin recompilar código).
     2. En Git, reflejar el estado en `main` si procede (por ejemplo mediante `git revert` para no reescribir la historia compartida) y registrar la incidencia en [Gestión de Bugs e Incidencias](gestion_bugs_e_incidencias.md).
 * ***Rollforward* (corrección hacia delante)**:
   * **Cuándo usarlo**: si el despliegue introdujo una migración de esquema o un cambio de formato de datos incompatible con la versión anterior, donde volver atrás provocaría más errores.
