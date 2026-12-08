@@ -1,10 +1,10 @@
-from flask import flash, redirect, render_template, request, url_for
+from flask import flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_user, logout_user
 from splent_framework.utils.form_helpers import form_error
 
 from app.features.auth import auth_bp
 from app.features.auth.decorators import role_required
-from app.features.auth.forms import LoginForm, RoleUpdateForm, SignupForm
+from app.features.auth.forms import LoginForm, RoleUpdateForm, SignupForm, TwoFactorVerifyForm
 from app.features.auth.models import ROLES
 from app.features.auth.services import AuthenticationService
 from app.features.profile.services import UserProfileService
@@ -38,11 +38,65 @@ def login():
 
     form = LoginForm()
     if request.method == "POST" and form.validate_on_submit():
-        if authentication_service.login(form.email.data, form.password.data):
-            return redirect(url_for("public.index"))
-        return form_error("auth/login_form.html", form, {"credentials": ["Invalid credentials"]})
+        session.pop("2fa_pending_user_id", None)
+        session.pop("2fa_pending_remember", None)
+
+        user = authentication_service.authenticate_credentials(form.email.data, form.password.data)
+        if user is None:
+            return form_error("auth/login_form.html", form, {"credentials": ["Invalid credentials"]})
+
+        remember = bool(form.remember_me.data)
+        if user.two_factor_enabled:
+            session["2fa_pending_user_id"] = user.id
+            session["2fa_pending_remember"] = remember
+            return redirect(url_for("auth.verify_2fa"))
+
+        login_user(user, remember=remember)
+        return redirect(url_for("public.index"))
 
     return render_template("auth/login_form.html", form=form)
+
+
+@auth_bp.route("/login/2fa", methods=["GET", "POST"])
+def verify_2fa():
+    if current_user.is_authenticated:
+        return redirect(url_for("public.index"))
+
+    pending_user_id = session.get("2fa_pending_user_id")
+    if not pending_user_id:
+        return redirect(url_for("auth.login"))
+
+    user = authentication_service.get_by_id(pending_user_id)
+    if user is None or not user.two_factor_enabled:
+        session.pop("2fa_pending_user_id", None)
+        session.pop("2fa_pending_remember", None)
+        return redirect(url_for("auth.login"))
+
+    form = TwoFactorVerifyForm()
+    if request.method == "POST":
+        if not form.validate_on_submit():
+            return form_error("auth/verify_2fa.html", form, form.errors)
+
+        remember = bool(session.get("2fa_pending_remember", False))
+        ok, used_recovery, remaining, error_msg = authentication_service.complete_two_factor_login(
+            user,
+            form.code.data,
+            remember=remember,
+        )
+        if ok:
+            session.pop("2fa_pending_user_id", None)
+            session.pop("2fa_pending_remember", None)
+            if used_recovery:
+                flash(
+                    f"Signed in with a recovery code. You have {remaining} unused recovery code(s) remaining.",
+                    "warning",
+                )
+            return redirect(url_for("public.index"))
+
+        form.code.errors.append(error_msg)
+        return form_error("auth/verify_2fa.html", form, {"code": [error_msg]})
+
+    return render_template("auth/verify_2fa.html", form=form)
 
 
 @auth_bp.route("/logout")

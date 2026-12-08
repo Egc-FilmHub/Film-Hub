@@ -9,6 +9,7 @@ seeded development database rather than the test database. Run with::
 
 import uuid
 
+import pyotp
 import pytest
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
@@ -155,5 +156,57 @@ def test_admin_panel_protects_self_role_and_updates_isolated_user_role_with_flas
         assert "curator" in updated_row.find_element(By.CSS_SELECTOR, "td:nth-child(5)").text
         selected_role = Select(updated_row.find_element(By.NAME, "role")).first_selected_option.get_attribute("value")
         assert selected_role == "curator"
+    finally:
+        close_driver(driver)
+
+
+def test_two_factor_auth_full_lifecycle():
+    driver = initialize_driver()
+    try:
+        host = get_host_for_selenium_testing()
+        temp_email = _sign_up_fresh_user(driver, host)
+
+        # 1. Open 2FA setup page and verify QR code + manual secret.
+        driver.get(f"{host}/profile/2fa")
+        secret_el = WebDriverWait(driver, 15).until(
+            EC.presence_of_element_located((By.CSS_SELECTOR, "code.user-select-all"))
+        )
+        secret = secret_el.text.strip()
+        qr_img = driver.find_element(By.CSS_SELECTOR, 'img[alt="2FA QR Code"]')
+        assert qr_img.get_attribute("src").startswith("data:image/png;base64,")
+
+        # 2. Activate 2FA with valid TOTP code and verify recovery codes appear.
+        driver.find_element(By.NAME, "code").send_keys(pyotp.TOTP(secret).now())
+        _scroll_and_click(driver, driver.find_element(By.ID, "submit"))
+        WebDriverWait(driver, 15).until(
+            EC.presence_of_element_located((By.XPATH, "//span[contains(@class, 'badge') and text()='Enabled']"))
+        )
+        assert "Save Your Single-Use Recovery Codes" in driver.page_source
+
+        # 3. Log out and verify /login redirects to /login/2fa without authenticating yet.
+        driver.get(f"{host}/logout")
+        WebDriverWait(driver, 15).until(lambda d: not d.find_elements(By.CSS_SELECTOR, 'a[href="/logout"]'))
+
+        driver.get(f"{host}/login")
+        driver.find_element(By.NAME, "email").send_keys(temp_email)
+        driver.find_element(By.NAME, "password").send_keys("1234")
+        _scroll_and_click(driver, driver.find_element(By.ID, "submit"))
+
+        WebDriverWait(driver, 15).until(lambda d: "/login/2fa" in d.current_url)
+        assert not driver.find_elements(By.CSS_SELECTOR, 'a[href="/logout"]')
+
+        # 4. Complete 2FA challenge with valid TOTP code.
+        driver.find_element(By.NAME, "code").send_keys(pyotp.TOTP(secret).now())
+        _scroll_and_click(driver, driver.find_element(By.ID, "submit"))
+        WebDriverWait(driver, 15).until(EC.presence_of_element_located((By.CSS_SELECTOR, 'a[href="/logout"]')))
+
+        # 5. Disable 2FA with valid TOTP code.
+        driver.get(f"{host}/profile/2fa")
+        WebDriverWait(driver, 15).until(EC.presence_of_element_located((By.NAME, "code")))
+        driver.find_element(By.NAME, "code").send_keys(pyotp.TOTP(secret).now())
+        _scroll_and_click(driver, driver.find_element(By.ID, "submit"))
+        WebDriverWait(driver, 15).until(
+            EC.presence_of_element_located((By.XPATH, "//span[contains(@class, 'badge') and text()='Disabled']"))
+        )
     finally:
         close_driver(driver)
