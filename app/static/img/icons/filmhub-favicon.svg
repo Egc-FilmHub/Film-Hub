@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Film-Hub icon">
+  <defs>
+    <linearGradient id="fh-fav-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e11d48"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#fh-fav-grad)"/>
+  <rect x="12" y="10" width="6" height="6" rx="1.5" fill="#14121d" fill-opacity="0.75"/>
+  <rect x="24" y="10" width="6" height="6" rx="1.5" fill="#14121d" fill-opacity="0.75"/>
+  <rect x="36" y="10" width="6" height="6" rx="1.5" fill="#14121d" fill-opacity="0.75"/>
+  <rect x="46" y="10" width="6" height="6" rx="1.5" fill="#14121d" fill-opacity="0.75"/>
+  <rect x="12" y="48" width="6" height="6" rx="1.5" fill="#14121d" fill-opacity="0.75"/>
+  <rect x="24" y="48" width="6" height="6" rx="1.5" fill="#14121d" fill-opacity="0.75"/>
+  <rect x="36" y="48" width="6" height="6" rx="1.5" fill="#14121d" fill-opacity="0.75"/>
+  <rect x="46" y="48" width="6" height="6" rx="1.5" fill="#14121d" fill-opacity="0.75"/>
+  <polygon points="25,22 25,42 43,32" fill="#ffffff"/>
+</svg>
