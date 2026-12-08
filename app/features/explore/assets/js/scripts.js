@@ -4,6 +4,18 @@ function on_explore_page() {
     return document.getElementById('filters') !== null;
 }
 
+function escapeHtml(value) {
+    if (value === null || value === undefined) {
+        return '';
+    }
+    return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     if (!on_explore_page()) return;
     send_query();
@@ -31,11 +43,21 @@ function send_query() {
         // them into a single repaint.
         ['input', 'change'].forEach(eventType => filter.addEventListener(eventType, () => {
             const csrfToken = document.getElementById('csrf_token').value;
+            const datasetTypeEl = document.querySelector('#dataset_type');
+            const genreEl = document.querySelector('#genre');
+            const minYearEl = document.querySelector('#min_year');
+            const maxYearEl = document.querySelector('#max_year');
+            const minRatingEl = document.querySelector('#min_rating');
 
             const searchCriteria = {
                 csrf_token: csrfToken,
                 query: document.querySelector('#query').value,
                 publication_type: document.querySelector('#publication_type').value,
+                dataset_type: datasetTypeEl ? datasetTypeEl.value : 'any',
+                genre: genreEl ? genreEl.value : '',
+                min_year: minYearEl ? minYearEl.value : '',
+                max_year: maxYearEl ? maxYearEl.value : '',
+                min_rating: minRatingEl ? minRatingEl.value : '',
                 sorting: document.querySelector('[name="sorting"]:checked').value,
             };
 
@@ -76,13 +98,47 @@ function send_query() {
                     data.forEach(dataset => {
                         let card = document.createElement('div');
                         card.className = 'col-12';
+                        const isFilm = dataset.dataset_type === 'film';
+                        const typeBadge = isFilm
+                            ? '<span class="badge bg-info me-1">Film-Hub</span>'
+                            : '<span class="badge bg-secondary me-1">UVL</span>';
+
+                        let filmMetadataHtml = '';
+                        if (isFilm) {
+                            const yearRange = (dataset.min_year && dataset.max_year)
+                                ? `${escapeHtml(dataset.min_year)} - ${escapeHtml(dataset.max_year)}`
+                                : 'N/A';
+                            const avgRating = (dataset.avg_rating !== null && dataset.avg_rating !== undefined)
+                                ? `${Number(dataset.avg_rating).toFixed(2)} / 10`
+                                : 'N/A';
+                            const primaryGenre = dataset.primary_genre ? escapeHtml(dataset.primary_genre) : 'N/A';
+                            const totalMovies = dataset.total_movies ?? 0;
+
+                            filmMetadataHtml = `
+                                <div class="row mb-2">
+                                    <div class="col-md-4 col-12">
+                                        <span class="text-secondary">
+                                            Cinema metrics
+                                        </span>
+                                    </div>
+                                    <div class="col-md-8 col-12">
+                                        <span class="badge bg-light text-dark border me-1">Genre: ${primaryGenre}</span>
+                                        <span class="badge bg-light text-dark border me-1">Years: ${yearRange}</span>
+                                        <span class="badge bg-light text-dark border me-1">Rating: ${avgRating}</span>
+                                        <span class="badge bg-light text-dark border">Movies: ${escapeHtml(totalMovies)}</span>
+                                    </div>
+                                </div>
+                            `;
+                        }
+
                         card.innerHTML = `
                             <div class="card">
                                 <div class="card-body">
                                     <div class="d-flex align-items-center justify-content-between">
-                                        <h3><a href="${dataset.url}">${dataset.title}</a></h3>
+                                        <h3><a href="${escapeHtml(dataset.url)}">${escapeHtml(dataset.title)}</a></h3>
                                         <div>
-                                            <span class="badge bg-primary" style="cursor: pointer;" onclick="set_publication_type_as_query('${dataset.publication_type}')">${dataset.publication_type}</span>
+                                            ${typeBadge}
+                                            <span class="badge bg-primary" style="cursor: pointer;" onclick="set_publication_type_as_query('${escapeHtml(dataset.publication_type)}')">${escapeHtml(dataset.publication_type)}</span>
                                         </div>
                                     </div>
                                     <p class="text-secondary">${formatDate(dataset.created_at)}</p>
@@ -95,10 +151,12 @@ function send_query() {
                                             </span>
                                         </div>
                                         <div class="col-md-8 col-12">
-                                            <p class="card-text">${dataset.description}</p>
+                                            <p class="card-text">${escapeHtml(dataset.description)}</p>
                                         </div>
 
                                     </div>
+
+                                    ${filmMetadataHtml}
 
                                     <div class="row mb-2">
 
@@ -109,7 +167,7 @@ function send_query() {
                                         </div>
                                         <div class="col-md-8 col-12">
                                             ${dataset.authors.map(author => `
-                                                <p class="p-0 m-0">${author.name}${author.affiliation ? ` (${author.affiliation})` : ''}${author.orcid ? ` (${author.orcid})` : ''}</p>
+                                                <p class="p-0 m-0">${escapeHtml(author.name)}${author.affiliation ? ` (${escapeHtml(author.affiliation)})` : ''}${author.orcid ? ` (${escapeHtml(author.orcid)})` : ''}</p>
                                             `).join('')}
                                         </div>
 
@@ -123,7 +181,7 @@ function send_query() {
                                             </span>
                                         </div>
                                         <div class="col-md-8 col-12">
-                                            ${dataset.tags.map(tag => `<span class="badge bg-primary me-1" style="cursor: pointer;" onclick="set_tag_as_query('${tag}')">${tag}</span>`).join('')}
+                                            ${dataset.tags.map(tag => `<span class="badge bg-primary me-1" style="cursor: pointer;" onclick="set_tag_as_query('${escapeHtml(tag)}')">${escapeHtml(tag)}</span>`).join('')}
                                         </div>
 
                                     </div>
@@ -134,11 +192,11 @@ function send_query() {
 
                                         </div>
                                         <div class="col-md-8 col-12">
-                                            <a href="${dataset.url}" class="btn btn-outline-primary btn-sm" id="search" style="border-radius: 5px;">
+                                            <a href="${escapeHtml(dataset.url)}" class="btn btn-outline-primary btn-sm" id="search" style="border-radius: 5px;">
                                                 View dataset
                                             </a>
-                                            <a href="/dataset/download/${dataset.id}" class="btn btn-outline-primary btn-sm" id="search" style="border-radius: 5px;">
-                                                Download (${dataset.total_size_in_human_format})
+                                            <a href="/dataset/download/${escapeHtml(dataset.id)}" class="btn btn-outline-primary btn-sm" id="search" style="border-radius: 5px;">
+                                                Download (${escapeHtml(dataset.total_size_in_human_format)})
                                             </a>
                                         </div>
 
@@ -197,18 +255,27 @@ function clearFilters() {
     // Reset the search query
     let queryInput = document.querySelector('#query');
     queryInput.value = "";
-    // queryInput.dispatchEvent(new Event('input', {bubbles: true}));
 
     // Reset the publication type to its default value
     let publicationTypeSelect = document.querySelector('#publication_type');
-    publicationTypeSelect.value = "any"; // replace "any" with whatever your default value is
-    // publicationTypeSelect.dispatchEvent(new Event('input', {bubbles: true}));
+    publicationTypeSelect.value = "any";
+
+    // Reset dataset type and cinema filters
+    let datasetTypeSelect = document.querySelector('#dataset_type');
+    if (datasetTypeSelect) {
+        datasetTypeSelect.value = "any";
+    }
+    ['#genre', '#min_year', '#max_year', '#min_rating'].forEach(selector => {
+        let field = document.querySelector(selector);
+        if (field) {
+            field.value = "";
+        }
+    });
 
     // Reset the sorting option
     let sortingOptions = document.querySelectorAll('[name="sorting"]');
     sortingOptions.forEach(option => {
-        option.checked = option.value == "newest"; // replace "default" with whatever your default value is
-        // option.dispatchEvent(new Event('input', {bubbles: true}));
+        option.checked = option.value == "newest";
     });
 
     // Perform a new search with the reset filters

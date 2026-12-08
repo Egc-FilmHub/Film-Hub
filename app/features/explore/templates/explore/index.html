@@ -9,11 +9,10 @@
     <div class="row">
 
         <h3 class="h3 mb-3">
-                <span id="results_number"></span>
-            </h3>
+            <span id="results_number"></span>
+        </h3>
 
         <div class="col-lg-7 scrollable-column">
-
 
             <div class="row">
 
@@ -26,11 +25,6 @@
                         We have not found any datasets that meet your search criteria. <br>How about trying some others?
                     </p>
                 </div>
-
-                <div id="results_not_found" style="text-align: center;">
-
-                </div>
-
 
             </div>
         </div>
@@ -48,7 +42,7 @@
                         <div class="col-12">
                             <div class="mb-3">
                                 <label class="form-label" for="query">
-                                    Search for datasets by title, description, authors, tags, UVL files...
+                                    Search for datasets by title, description, authors, tags, genre, UVL or CSV files...
                                 </label>
                                 <input class="form-control" id="query" name="query" required="" type="text"
                                        value="" autofocus>
@@ -84,6 +78,57 @@
                                 </select>
                             </div>
 
+                        </div>
+
+                        <div class="col-lg-6">
+                            <div class="mb-3">
+                                <label class="form-label" for="dataset_type">Filter by dataset type</label>
+                                <select class="form-control" id="dataset_type" name="dataset_type">
+                                    <option value="any">Any</option>
+                                    <option value="film">Film-Hub (CSV)</option>
+                                    <option value="uvl">UVL Feature Model</option>
+                                </select>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="row">
+
+                        <div class="col-12">
+                            <h5 class="mb-2 text-secondary">Cinema filters (Film-Hub datasets)</h5>
+                        </div>
+
+                        <div class="col-lg-6">
+                            <div class="mb-3">
+                                <label class="form-label" for="genre">Genre</label>
+                                <input class="form-control" id="genre" name="genre" type="text"
+                                       placeholder="e.g. Sci-Fi, Drama, Animation" value="">
+                            </div>
+                        </div>
+
+                        <div class="col-lg-6">
+                            <div class="mb-3">
+                                <label class="form-label" for="min_rating">Minimum rating (0 - 10)</label>
+                                <input class="form-control" id="min_rating" name="min_rating" type="number"
+                                       min="0" max="10" step="0.1" placeholder="e.g. 8.0" value="">
+                            </div>
+                        </div>
+
+                        <div class="col-lg-6">
+                            <div class="mb-3">
+                                <label class="form-label" for="min_year">Release year from</label>
+                                <input class="form-control" id="min_year" name="min_year" type="number"
+                                       min="1888" max="2030" placeholder="e.g. 1990" value="">
+                            </div>
+                        </div>
+
+                        <div class="col-lg-6">
+                            <div class="mb-3">
+                                <label class="form-label" for="max_year">Release year to</label>
+                                <input class="form-control" id="max_year" name="max_year" type="number"
+                                       min="1888" max="2030" placeholder="e.g. 2023" value="">
+                            </div>
                         </div>
 
                     </div>
