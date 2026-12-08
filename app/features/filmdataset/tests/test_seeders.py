@@ -1,6 +1,8 @@
 """Integration tests for Film-Hub TMDB CSV examples and FilmdatasetSeeder."""
 
 import os
+import shutil
+from pathlib import Path
 
 import pytest
 
@@ -85,7 +87,12 @@ def test_filmdataset_seeder_populates_valid_datasets_and_is_idempotent(test_app,
             assert len(preview["rows"]) == 5
 
 
-def test_all_seeders_load_uvl_and_film_datasets_together(test_app, clean_database):
+def test_all_seeders_load_uvl_and_film_datasets_together(test_app, clean_database, tmp_path, monkeypatch):
+    src_uvl = Path(__file__).resolve().parents[2] / "dataset" / "uvl_examples"
+    dst_uvl = tmp_path / "app" / "features" / "dataset" / "uvl_examples"
+    shutil.copytree(src_uvl, dst_uvl)
+    monkeypatch.setenv("WORKING_DIR", str(tmp_path))
+
     with test_app.app_context():
         AuthSeeder().run()
         DataSetSeeder().run()
