@@ -77,6 +77,12 @@ def open_explore(driver, host, query=""):
     WebDriverWait(driver, 15).until(EC.presence_of_element_located((By.ID, "query")))
 
 
+def _scroll_and_click(driver, element):
+    """Scroll instantly into view before clicking to avoid smooth-scroll flakes."""
+    driver.execute_script("arguments[0].scrollIntoView({block: 'center', behavior: 'instant'});", element)
+    WebDriverWait(driver, 15).until(EC.element_to_be_clickable(element)).click()
+
+
 def test_explore_page_offers_the_whole_search_form():
     driver = initialize_driver()
     try:
@@ -184,7 +190,7 @@ def test_clearing_the_filters_restores_the_full_result_list():
         query_input.send_keys(NARROWING_QUERY)
         wait_for_results(driver, 1)
 
-        driver.find_element(By.ID, "clear-filters").click()
+        _scroll_and_click(driver, driver.find_element(By.ID, "clear-filters"))
 
         cards = wait_for_results(driver, SEEDED_DATASET_COUNT)
         assert card_titles(cards) == SEEDED_DATASET_TITLES
@@ -281,7 +287,7 @@ def test_cinema_filters_narrow_film_datasets_and_clear_filters_resets_them():
         cards = wait_for_results(driver, 1)
         assert card_titles(cards) == {"TMDB Sci-Fi Classics"}
 
-        driver.find_element(By.ID, "clear-filters").click()
+        _scroll_and_click(driver, driver.find_element(By.ID, "clear-filters"))
         wait_for_results(driver, SEEDED_DATASET_COUNT)
         assert genre_input.get_attribute("value") == ""
 
@@ -290,7 +296,7 @@ def test_cinema_filters_narrow_film_datasets_and_clear_filters_resets_them():
         cards = wait_for_results(driver, 1)
         assert card_titles(cards) == {"TMDB Drama & Crime"}
 
-        driver.find_element(By.ID, "clear-filters").click()
+        _scroll_and_click(driver, driver.find_element(By.ID, "clear-filters"))
         wait_for_results(driver, SEEDED_DATASET_COUNT)
         assert rating_input.get_attribute("value") == ""
 

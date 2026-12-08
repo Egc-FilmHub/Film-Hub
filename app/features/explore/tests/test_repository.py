@@ -156,7 +156,7 @@ def _seed_mixed_corpus():
         min_year=1979,
         max_year=2014,
         primary_genre="Sci-Fi",
-        avg_rating=8.1,
+        avg_rating=8.11,
     )
     _make_film_dataset(
         title="Crime Masterpieces",
@@ -375,9 +375,15 @@ def test_min_rating_filter_boundary_values(test_app, clean_database):
     with test_app.app_context():
         _seed_mixed_corpus()
         repository = ExploreRepository()
-        # Exact boundary 8.1 includes Sci-Fi (8.1) and Crime (8.6), excludes Animation (7.6) and all UVL.
-        assert _titles(repository.filter("", min_rating=8.1)) == ["Crime Masterpieces", "Sci-Fi Anthology"]
-        assert _titles(repository.filter("", min_rating=8.2)) == ["Crime Masterpieces"]
+        # Exact boundary 8.11 (rounds down in float32) still includes Sci-Fi (8.11) and Crime (8.6).
+        assert _titles(repository.filter("", min_rating=8.11)) == ["Crime Masterpieces", "Sci-Fi Anthology"]
+        assert _titles(repository.filter("", min_rating=8.12)) == ["Crime Masterpieces"]
+        # Exact boundary 7.6 (also rounds down in float32) includes all three film datasets and excludes UVL.
+        assert _titles(repository.filter("", min_rating=7.6)) == [
+            "Modern Animation",
+            "Crime Masterpieces",
+            "Sci-Fi Anthology",
+        ]
         assert _titles(repository.filter("", min_rating=9.0)) == []
 
 
@@ -405,3 +411,10 @@ def test_invalid_or_empty_numeric_filters_are_safely_ignored(test_app, clean_dat
         repository = ExploreRepository()
         expected = _titles(repository.filter(""))
         assert _titles(repository.filter("", min_year="", max_year="bad", min_rating="nan-val")) == expected
+        assert _titles(repository.filter("", min_rating="nan")) == expected
+        assert _titles(repository.filter("", min_rating="inf")) == expected
+        assert _titles(repository.filter("", min_rating="-inf")) == expected
+        assert _titles(repository.filter(query=2010, genre=None, dataset_type=None)) == []
+        results = repository.filter(query="", genre=None, dataset_type=None, tags="tmdb, sci-fi")
+        assert _titles(results) == ["Modern Animation", "Crime Masterpieces", "Sci-Fi Anthology"]
+        assert _titles(repository.filter(query="", tags="sci-fi")) == ["Sci-Fi Anthology"]

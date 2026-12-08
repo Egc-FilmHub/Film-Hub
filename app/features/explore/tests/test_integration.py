@@ -217,7 +217,7 @@ def test_search_filters_by_dataset_type_and_returns_film_metadata(test_app, test
     assert [dataset["title"] for dataset in films] == ["TMDB Drama & Crime", "TMDB Sci-Fi Classics"]
     assert films[0]["dataset_type"] == "film"
     assert films[0]["primary_genre"] == "Drama"
-    assert films[0]["avg_rating"] == 8.54
+    assert films[0]["avg_rating"] == pytest.approx(8.54, abs=1e-2)
     assert films[0]["min_year"] == 1972
     assert films[0]["max_year"] == 2008
 
@@ -239,9 +239,13 @@ def test_search_filters_by_genre_year_range_and_min_rating(test_app, test_client
     by_year = test_client.post("/explore", json={"min_year": "2010", "max_year": "2015"})
     assert [dataset["title"] for dataset in by_year.get_json()] == ["TMDB Sci-Fi Classics"]
 
-    by_rating = test_client.post("/explore", json={"min_rating": "8.5"})
+    by_rating = test_client.post("/explore", json={"min_rating": "8.54"})
     assert [dataset["title"] for dataset in by_rating.get_json()] == ["TMDB Drama & Crime"]
 
-    malformed = test_client.post("/explore", json={"min_year": "invalid", "min_rating": ""})
+    malformed = test_client.post("/explore", json={"min_year": "invalid", "min_rating": "nan"})
     assert malformed.status_code == 200
     assert len(malformed.get_json()) == 5
+
+    inf_rating = test_client.post("/explore", json={"min_rating": "inf"})
+    assert inf_rating.status_code == 200
+    assert len(inf_rating.get_json()) == 5

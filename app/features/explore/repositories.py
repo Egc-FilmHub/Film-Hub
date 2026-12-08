@@ -1,3 +1,4 @@
+import math
 import re
 
 import unidecode
@@ -8,6 +9,17 @@ from sqlalchemy.orm import with_polymorphic
 from app.features.dataset.models import Author, DataSet, DSMetaData, PublicationType
 from app.features.featuremodel.models import FeatureModel, FMMetaData
 from app.features.filmdataset.models import FilmDataset
+
+# MariaDB stores db.Float columns as IEEE-754 32-bit FLOAT, where values like
+# 8.11 or 8.54 round down by up to ~1e-6. Subtracting 1e-5 preserves exact
+# boundary inclusion at 0.01 rating granularity without altering schema types.
+FLOAT32_EPSILON = 1e-5
+
+
+def _coerce_str(value, default=""):
+    if value is None:
+        return default
+    return value if isinstance(value, str) else str(value)
 
 
 def _parse_int(value):
@@ -31,9 +43,12 @@ def _parse_float(value):
         if not value:
             return None
     try:
-        return float(value)
+        parsed = float(value)
     except (TypeError, ValueError):
         return None
+    if not math.isfinite(parsed):
+        return None
+    return parsed
 
 
 class ExploreRepository(BaseRepository):
@@ -63,7 +78,7 @@ class ExploreRepository(BaseRepository):
         poly_dataset = with_polymorphic(DataSet, [FilmDataset])
 
         # Normalize and remove unwanted characters
-        normalized_query = unidecode.unidecode(query or "").lower()
+        normalized_query = unidecode.unidecode(_coerce_str(query)).lower()
         cleaned_query = re.sub(r'[,.":\'()\[\]^;!¡¿?]', "", normalized_query)
 
         filters = []
@@ -92,7 +107,7 @@ class ExploreRepository(BaseRepository):
             .filter(
                 or_(
                     and_(poly_dataset.dataset_type == "uvl", FeatureModel.id.isnot(None)),
-                    and_(poly_dataset.dataset_type == "film", poly_dataset.FilmDataset.id.isnot(None)),
+                    and_(poly_dataset.dataset_type == "film", poly_dataset.FilmDataset.csv_filename.isnot(None)),
                 )
             )
             .distinct()
@@ -101,7 +116,7 @@ class ExploreRepository(BaseRepository):
         if filters:
             datasets = datasets.filter(or_(*filters))
 
-        normalized_pub_type = (publication_type or "any").strip().lower()
+        normalized_pub_type = _coerce_str(publication_type, "any").strip().lower() or "any"
         if normalized_pub_type != "any":
             matching_type = None
             for member in PublicationType:
@@ -112,14 +127,21 @@ class ExploreRepository(BaseRepository):
             if matching_type is not None:
                 datasets = datasets.filter(DSMetaData.publication_type == matching_type.name)
 
-        if tags:
-            datasets = datasets.filter(or_(*(DSMetaData.tags.ilike(f"%{tag}%") for tag in tags)))
+        if isinstance(tags, str):
+            normalized_tags = [tag.strip() for tag in tags.split(",") if tag.strip()]
+        elif tags:
+            normalized_tags = [_coerce_str(tag).strip() for tag in tags if _coerce_str(tag).strip()]
+        else:
+            normalized_tags = []
 
-        normalized_dataset_type = (dataset_type or "any").strip().lower()
+        if normalized_tags:
+            datasets = datasets.filter(or_(*(DSMetaData.tags.ilike(f"%{tag}%") for tag in normalized_tags)))
+
+        normalized_dataset_type = _coerce_str(dataset_type, "any").strip().lower() or "any"
         if normalized_dataset_type in ("uvl", "film"):
             datasets = datasets.filter(poly_dataset.dataset_type == normalized_dataset_type)
 
-        cleaned_genre = (genre or "").strip()
+        cleaned_genre = _coerce_str(genre).strip()
         if cleaned_genre:
             datasets = datasets.filter(
                 poly_dataset.dataset_type == "film",
@@ -144,7 +166,7 @@ class ExploreRepository(BaseRepository):
             datasets = datasets.filter(
                 poly_dataset.dataset_type == "film",
                 poly_dataset.FilmDataset.avg_rating.isnot(None),
-                poly_dataset.FilmDataset.avg_rating >= parsed_min_rating,
+                poly_dataset.FilmDataset.avg_rating >= parsed_min_rating - FLOAT32_EPSILON,
             )
 
         # Order by created_at

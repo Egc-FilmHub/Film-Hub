@@ -143,7 +143,6 @@ def test_filter_forwards_cinema_filters_to_the_repository(test_app, clean_databa
         db.session.commit()
 
         service = ExploreService()
-        assert _titles(
-            service.filter(dataset_type="film", genre="Sci-Fi", min_year=1990, max_year=2020, min_rating=8.0)
-        ) == ["TMDB Classics"]
+        films = service.filter(dataset_type="film", genre="Sci-Fi", min_year=1990, max_year=2020, min_rating=8.0)
+        assert _titles(films) == ["TMDB Classics"]
         assert _titles(service.filter(dataset_type="uvl")) == ["Home Banking", "Car Configurator", "Smart Home"]

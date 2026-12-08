@@ -16,6 +16,13 @@ function escapeHtml(value) {
         .replace(/'/g, '&#39;');
 }
 
+function escapeJsSingleQuoted(value) {
+    if (value === null || value === undefined) {
+        return '';
+    }
+    return String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     if (!on_explore_page()) return;
     send_query();
@@ -105,14 +112,14 @@ function send_query() {
 
                         let filmMetadataHtml = '';
                         if (isFilm) {
-                            const yearRange = (dataset.min_year && dataset.max_year)
+                            const yearRange = (dataset.min_year != null && dataset.max_year != null)
                                 ? `${escapeHtml(dataset.min_year)} - ${escapeHtml(dataset.max_year)}`
                                 : 'N/A';
                             const avgRating = (dataset.avg_rating !== null && dataset.avg_rating !== undefined)
                                 ? `${Number(dataset.avg_rating).toFixed(2)} / 10`
                                 : 'N/A';
                             const primaryGenre = dataset.primary_genre ? escapeHtml(dataset.primary_genre) : 'N/A';
-                            const totalMovies = dataset.total_movies ?? 0;
+                            const totalMovies = dataset.total_movies != null ? dataset.total_movies : 0;
 
                             filmMetadataHtml = `
                                 <div class="row mb-2">
@@ -138,7 +145,7 @@ function send_query() {
                                         <h3><a href="${escapeHtml(dataset.url)}">${escapeHtml(dataset.title)}</a></h3>
                                         <div>
                                             ${typeBadge}
-                                            <span class="badge bg-primary" style="cursor: pointer;" onclick="set_publication_type_as_query('${escapeHtml(dataset.publication_type)}')">${escapeHtml(dataset.publication_type)}</span>
+                                            <span class="badge bg-primary" style="cursor: pointer;" onclick="set_publication_type_as_query('${escapeHtml(escapeJsSingleQuoted(dataset.publication_type))}')">${escapeHtml(dataset.publication_type)}</span>
                                         </div>
                                     </div>
                                     <p class="text-secondary">${formatDate(dataset.created_at)}</p>
@@ -181,7 +188,7 @@ function send_query() {
                                             </span>
                                         </div>
                                         <div class="col-md-8 col-12">
-                                            ${dataset.tags.map(tag => `<span class="badge bg-primary me-1" style="cursor: pointer;" onclick="set_tag_as_query('${escapeHtml(tag)}')">${escapeHtml(tag)}</span>`).join('')}
+                                            ${dataset.tags.map(tag => `<span class="badge bg-primary me-1" style="cursor: pointer;" onclick="set_tag_as_query('${escapeHtml(escapeJsSingleQuoted(tag))}')">${escapeHtml(tag)}</span>`).join('')}
                                         </div>
 
                                     </div>
