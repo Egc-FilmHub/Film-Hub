@@ -12,6 +12,7 @@ from splent_framework.managers.logging_manager import LoggingManager
 from splent_framework.nav.nav_registry import get_nav_items
 from sqlalchemy.engine import make_url
 
+from app.feature_flags import is_feature_enabled
 from app.feature_loader import register_features
 
 load_dotenv()
@@ -99,6 +100,7 @@ def _setup_jinja_globals(app: Flask) -> None:
         },
     )
     app.jinja_env.globals["get_nav_items"] = get_nav_items
+    app.jinja_env.globals["is_feature_enabled"] = is_feature_enabled
 
 
 app = create_app(os.getenv("FLASK_ENV", "development"))

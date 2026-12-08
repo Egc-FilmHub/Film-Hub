@@ -4,6 +4,7 @@ from flask import jsonify, render_template
 from sqlalchemy import text
 
 from app import db
+from app.feature_flags import get_all_feature_flags
 from app.features.dataset.services import DataSetService
 from app.features.featuremodel.services import FeatureModelService
 from app.features.public import public_bp
@@ -38,3 +39,9 @@ def health():
     except Exception:
         logger.exception("Health check failed: database unavailable")
         return jsonify({"status": "error", "database": "unavailable"}), 503
+
+
+@public_bp.route("/feature-flags", methods=["GET"])
+def feature_flags_status():
+    """Return resolved status of registered feature flags for operational diagnostics."""
+    return jsonify({"flags": get_all_feature_flags()}), 200
