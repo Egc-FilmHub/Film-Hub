@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 from splent_framework.repositories.BaseRepository import BaseRepository
 
-from app.features.auth.models import User, UserSession
+from app.features.auth.models import User, UserRecoveryCode, UserSession
 
 
 class UserRepository(BaseRepository):
@@ -74,3 +74,31 @@ class UserSessionRepository(BaseRepository):
         updated = query.update({"is_active": False, "revoked_at": now}, synchronize_session=False)
         self.session.commit()
         return updated
+
+
+class UserRecoveryCodeRepository(BaseRepository):
+    """Repository for hashed single-use 2FA recovery codes."""
+
+    def __init__(self):
+        super().__init__(UserRecoveryCode)
+
+    def get_unused_for_user(self, user_id: int) -> list[UserRecoveryCode]:
+        return (
+            self.model.query.filter(
+                self.model.user_id == user_id,
+                self.model.used_at.is_(None),
+            )
+            .order_by(self.model.id.asc())
+            .all()
+        )
+
+    def count_unused_for_user(self, user_id: int) -> int:
+        return self.model.query.filter(
+            self.model.user_id == user_id,
+            self.model.used_at.is_(None),
+        ).count()
+
+    def delete_for_user(self, user_id: int) -> int:
+        deleted = self.model.query.filter_by(user_id=user_id).delete(synchronize_session=False)
+        self.session.commit()
+        return deleted

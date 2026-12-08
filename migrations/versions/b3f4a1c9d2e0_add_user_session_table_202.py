@@ -1,7 +1,7 @@
 """add user_session table (#202)
 
 Revision ID: b3f4a1c9d2e0
-Revises: ac0193c9dea6
+Revises: c4e8a2f1d901
 Create Date: 2026-12-08 12:15:00.000000
 
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = "b3f4a1c9d2e0"
-down_revision = "ac0193c9dea6"
+down_revision = "c4e8a2f1d901"
 branch_labels = None
 depends_on = None
 

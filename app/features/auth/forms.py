@@ -34,3 +34,11 @@ class RoleUpdateForm(FlaskForm):
         validators=[DataRequired(), AnyOf(ROLES, message=f"Role must be one of {ROLES}.")],
     )
     submit = SubmitField("Update")
+
+
+class TwoFactorVerifyForm(FlaskForm):
+    code = StringField(
+        "Authentication or recovery code",
+        validators=[DataRequired(), Length(min=6, max=32)],
+    )
+    submit = SubmitField("Verify")

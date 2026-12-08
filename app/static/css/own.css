@@ -1,5 +1,34 @@
+:root {
+    --fh-bg-canvas: #f5f3ef;
+    --fh-sidebar-bg: #14121d;
+    --fh-sidebar-bg-end: #0f0d17;
+    --fh-accent: #be123c;
+    --fh-accent-hover: #9f1239;
+    --fh-gold: #d97706;
+    --fh-gold-bright: #f59e0b;
+    --fh-ink: #1e1b2e;
+    --fh-muted: #5b586e;
+    --fh-surface: #ffffff;
+    --fh-border: #e6e2da;
+}
+
+body,
+.main {
+    background-color: var(--fh-bg-canvas);
+    color: var(--fh-ink);
+    font-family: 'Inter', sans-serif;
+}
+
+h1,
+h2,
+h3,
+.card-title {
+    font-family: 'Outfit', 'Inter', sans-serif;
+    color: var(--fh-ink);
+}
+
 .error {
-    border: 1px solid red;
+    border: 1px solid #dc2626;
 }
 
 .alert-warning {
@@ -33,17 +62,189 @@
     overflow-y: auto;
 }
 
+/* Sidebar & brand */
+.sidebar,
+.sidebar-content {
+    background-color: var(--fh-sidebar-bg);
+    background-image: linear-gradient(180deg, var(--fh-sidebar-bg) 0%, var(--fh-sidebar-bg-end) 100%);
+}
+
+.sidebar-brand {
+    padding: 1.15rem 1.35rem 0.9rem;
+}
+
+.filmhub-brand-logo {
+    aspect-ratio: 240 / 52;
+    width: 100%;
+    max-width: 212px;
+    height: auto;
+}
+
+.sidebar-header {
+    color: #94a3b8;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.sidebar-link,
+a.sidebar-link {
+    display: flex;
+    align-items: center;
+    background: transparent;
+    color: #cbd5e1;
+    border-left: 3px solid transparent;
+    transition: none;
+}
+
+.sidebar-link i,
+.sidebar-link svg,
+a.sidebar-link i,
+a.sidebar-link svg {
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+    display: inline-block;
+    flex-shrink: 0;
+    margin-right: 0.75rem;
+    color: #94a3b8;
+}
+
+.sidebar-link:hover,
+a.sidebar-link:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-left-color: transparent;
+    color: #ffffff;
+}
+
+.sidebar-link:hover i,
+.sidebar-link:hover svg,
+a.sidebar-link:hover i,
+a.sidebar-link:hover svg {
+    color: #ffffff;
+}
+
+.sidebar-item.active > .sidebar-link,
+.sidebar-item.active .sidebar-link:hover {
+    background: rgba(225, 29, 72, 0.16);
+    color: #ffffff;
+    border-left-color: #e11d48;
+}
+
+.sidebar-item.active > .sidebar-link i,
+.sidebar-item.active > .sidebar-link svg,
+.sidebar-item.active .sidebar-link:hover i,
+.sidebar-item.active .sidebar-link:hover svg {
+    color: var(--fh-gold-bright);
+}
+
+.sidebar-toggle:hover .hamburger,
+.sidebar-toggle:hover .hamburger::before,
+.sidebar-toggle:hover .hamburger::after {
+    background: var(--fh-accent);
+}
+
+.sidebar-cta-content {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    color: #cbd5e1;
+}
+
+.sidebar-cta-content a {
+    color: var(--fh-gold-bright);
+    font-weight: 600;
+}
+
+/* Navbar & search */
+.navbar-bg {
+    background-color: var(--fh-surface);
+    border-bottom: 1px solid var(--fh-border);
+    box-shadow: 0 2px 10px rgba(20, 18, 29, 0.04);
+}
+
 .rounded-search {
-    border: none;
+    border: 1px solid var(--fh-border);
     border-radius: 20px;
-    background-color: #f3f6fa;
+    background-color: #f1eee8;
+    color: var(--fh-ink);
     font-size: 12px;
     padding: 10px 50px 10px 20px;
+    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.rounded-search:focus {
+    background-color: var(--fh-surface);
+    border-color: var(--fh-accent);
+    box-shadow: 0 0 0 3px rgba(190, 18, 60, 0.14);
 }
 
 .center-button-icon {
     vertical-align: middle;
-    margin-top: -2px
+    margin-top: -2px;
+    margin-right: 5px;
+}
+
+/* Hero banner */
+.filmhub-hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #171326 0%, #2b1429 55%, #4c1327 100%);
+    color: #f8fafc;
+    border-radius: 14px;
+    padding: 2rem 2.25rem;
+    box-shadow: 0 14px 30px rgba(20, 18, 29, 0.14);
+}
+
+.filmhub-hero::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #e11d48 0%, #f59e0b 100%);
+}
+
+.filmhub-eyebrow {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #fbbf24;
+    margin-bottom: 0.65rem;
+}
+
+.filmhub-hero-title {
+    font-family: 'Outfit', 'Inter', sans-serif;
+    font-size: 1.85rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #ffffff;
+    margin-bottom: 0.65rem;
+}
+
+.filmhub-hero-subtitle {
+    color: #e2e8f0;
+    font-size: 0.98rem;
+    max-width: 680px;
+    margin-bottom: 1.25rem;
+}
+
+.filmhub-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+/* Cards & surfaces */
+.card {
+    background-color: var(--fh-surface);
+    border: 1px solid var(--fh-border);
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(20, 18, 29, 0.04);
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .card-header-slim {
@@ -51,11 +252,17 @@
 }
 
 .card-body-slim {
-    padding-top: 0px
+    padding-top: 0px;
 }
 
 .card-dark {
-    background-color: #2B3947 !important;
+    background: linear-gradient(150deg, #171326 0%, #261b37 100%) !important;
+    border-color: #2f2345;
+    color: #ffffff;
+}
+
+.card-dark .card-title,
+.card-dark h2 {
     color: #ffffff;
 }
 
@@ -64,12 +271,41 @@
     color: inherit !important;
 }
 
-.card-welcome{
-    background: #F68017 radial-gradient(circle at center left, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.5));
+.card-welcome {
+    background: linear-gradient(135deg, #be123c 0%, #d97706 100%);
+    border: none;
     color: #ffffff;
 }
 
-.card-note{
+.card-welcome .card-title {
+    color: #ffffff;
+}
+
+.filmhub-welcome-primary {
+    background-color: #14121d;
+    border-color: #14121d;
+    color: #ffffff;
+}
+
+.filmhub-welcome-primary:hover {
+    background-color: #242034;
+    border-color: #242034;
+    color: #ffffff;
+}
+
+.filmhub-welcome-secondary {
+    background-color: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.75);
+    color: #ffffff;
+}
+
+.filmhub-welcome-secondary:hover {
+    background-color: rgba(255, 255, 255, 0.24);
+    border-color: #ffffff;
+    color: #ffffff;
+}
+
+.card-note {
     background: #1ab7ea radial-gradient(circle at center right, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.5));
     color: #ffffff;
 }
@@ -104,12 +340,40 @@
 }
 
 .stats-color {
-    color: #009688; 
+    color: var(--fh-accent);
+}
+
+/* Primary buttons & DOI pills */
+.btn-primary {
+    background-color: var(--fh-accent);
+    border-color: var(--fh-accent);
+    color: #ffffff;
+}
+
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-primary:active {
+    background-color: var(--fh-accent-hover);
+    border-color: var(--fh-accent-hover);
+    color: #ffffff;
+}
+
+.btn-outline-primary {
+    color: var(--fh-accent);
+    border-color: var(--fh-accent);
+}
+
+.btn-outline-primary:hover,
+.btn-outline-primary:focus,
+.btn-outline-primary:active {
+    background-color: var(--fh-accent);
+    border-color: var(--fh-accent);
+    color: #ffffff;
 }
 
 .doi_button {
-    background-color: #147ABB;
-    border-color: #147ABB;
+    background-color: var(--fh-accent);
+    border-color: var(--fh-accent);
     color: white;
     display: flex;
     align-items: center;
@@ -119,12 +383,12 @@
 }
 
 .doi_button:hover {
-    background-color: #075585;
-    border-color: #075585;
+    background-color: var(--fh-accent-hover);
+    border-color: var(--fh-accent-hover);
 }
 
 .button_doi_id {
-    background-color: #5C5C5C;
+    background-color: var(--fh-sidebar-bg);
     padding: 10px;
     margin: 0;
     display: flex;
@@ -134,35 +398,27 @@
 }
 
 .doi_button:hover .button_doi_id {
-    background-color: #075585;
+    background-color: #242034;
     color: white;
 }
 
 .doi_text {
-    background-color: #147ABB;
+    background-color: var(--fh-accent);
     padding: 10px;
     display: flex;
     align-items: center;
     transition: background-color 0.3s ease;
 }
 
-.doi_button:hover .doi_text {
-    background-color: #4ebbff;
-    color: white;
-}
-
+.doi_button:hover .doi_text,
 .doi_button:active .doi_text {
-    background-color: #4ebbff;
+    background-color: var(--fh-gold);
     color: white;
 }
 
 .doi_button:active .button_doi_id {
-    background-color: #075585;
+    background-color: #242034;
     color: white;
-}
-
-.center-button-icon {
-    margin-right: 5px;
 }
 
 .badge-success {
@@ -184,4 +440,10 @@
     color: white;
     padding: 5px;
     border-radius: 3px;
+}
+
+.footer {
+    background-color: var(--fh-surface);
+    border-top: 1px solid var(--fh-border);
+    color: var(--fh-muted);
 }

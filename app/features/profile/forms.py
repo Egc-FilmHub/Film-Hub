@@ -33,3 +33,25 @@ class ChangePasswordForm(FlaskForm):
         validators=[DataRequired(), EqualTo("new_password", message="Passwords must match")],
     )
     submit = SubmitField("Update password")
+
+
+class EnableTwoFactorForm(FlaskForm):
+    code = StringField(
+        "Verification code",
+        validators=[
+            DataRequired(),
+            Regexp(r"^\d{6}$", message="Enter a valid 6-digit verification code."),
+        ],
+    )
+    submit = SubmitField("Activate 2FA")
+
+
+class DisableTwoFactorForm(FlaskForm):
+    code = StringField(
+        "Current verification code",
+        validators=[
+            DataRequired(),
+            Regexp(r"^\d{6}$", message="Enter a valid 6-digit verification code."),
+        ],
+    )
+    submit = SubmitField("Disable 2FA")
