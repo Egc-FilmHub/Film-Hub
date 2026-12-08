@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 
+from flask import has_request_context, session
 from flask_login import UserMixin
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -27,6 +28,7 @@ class User(db.Model, UserMixin):
 
     data_sets = db.relationship("DataSet", backref="user", lazy=True)
     profile = db.relationship("UserProfile", backref="user", uselist=False)
+    sessions = db.relationship("UserSession", back_populates="user", cascade="all, delete-orphan")
     recovery_codes = db.relationship("UserRecoveryCode", back_populates="user", cascade="all, delete-orphan")
 
     def __init__(self, **kwargs):
@@ -63,10 +65,88 @@ class User(db.Model, UserMixin):
         """Check if the user holds at least one of the specified roles."""
         return self.role in roles
 
+    def get_id(self) -> str:
+        """Encode the active session token into the Flask-Login user ID.
+
+        Using ``<user_id>:<session_token>`` lets ``user_loader`` validate both
+        normal session cookies and ``remember_token`` cookies against the
+        ``user_session`` table so revoking a session takes effect immediately.
+        """
+        token = getattr(self, "_active_session_token", None)
+        if token is None and has_request_context():
+            token = session.get("session_token")
+        if token:
+            return f"{self.id}:{token}"
+        return str(self.id)
+
     def temp_folder(self) -> str:
         from app.features.auth.services import AuthenticationService
 
         return AuthenticationService().temp_folder_by_user(self)
+
+
+class UserSession(db.Model):
+    """Persisted login session for concurrent session tracking and revocation."""
+
+    __tablename__ = "user_session"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
+    session_token = db.Column(db.String(64), unique=True, nullable=False, index=True)
+    user_agent = db.Column(db.String(512), nullable=True)
+    ip_address = db.Column(db.String(45), nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    last_activity_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    is_active = db.Column(db.Boolean, nullable=False, default=True, index=True)
+    revoked_at = db.Column(db.DateTime, nullable=True)
+
+    user = db.relationship("User", back_populates="sessions")
+
+    @property
+    def browser_name(self) -> str:
+        ua = self.user_agent or ""
+        if "Edg/" in ua or "Edge/" in ua:
+            return "Edge"
+        if "OPR/" in ua or "Opera/" in ua:
+            return "Opera"
+        if "Chrome/" in ua or "CriOS/" in ua:
+            return "Chrome"
+        if "Firefox/" in ua or "FxiOS/" in ua:
+            return "Firefox"
+        if "Safari/" in ua and "Chrome/" not in ua:
+            return "Safari"
+        if "curl/" in ua.lower():
+            return "curl"
+        return "Unknown browser"
+
+    @property
+    def os_name(self) -> str:
+        ua = self.user_agent or ""
+        if "Android" in ua:
+            return "Android"
+        if "iPhone" in ua or "iPad" in ua or "iOS" in ua:
+            return "iOS"
+        if "Windows" in ua:
+            return "Windows"
+        if "Macintosh" in ua or "Mac OS" in ua:
+            return "macOS"
+        if "Linux" in ua:
+            return "Linux"
+        return "Unknown OS"
+
+    @property
+    def device_summary(self) -> str:
+        browser = self.browser_name
+        os_name = self.os_name
+        if browser != "Unknown browser" or os_name != "Unknown OS":
+            return f"{browser} on {os_name}"
+        if self.user_agent:
+            ua = self.user_agent.strip()
+            return f"{ua[:45]}..." if len(ua) > 48 else ua
+        return "Unknown device"
+
+    def __repr__(self) -> str:
+        return f"<UserSession id={self.id} user_id={self.user_id} active={self.is_active}>"
 
 
 class UserRecoveryCode(db.Model):

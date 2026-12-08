@@ -175,6 +175,20 @@
                         </a>
                     </li>
 
+                    <li class="sidebar-item {{ 'active' if request.endpoint == 'profile.active_sessions' else '' }}">
+                        <a class="sidebar-link" href="{{ url_for('profile.active_sessions') }}">
+                            {{ sidebar_icon('monitor') }} <span
+                                class="align-middle">Active sessions</span>
+                        </a>
+                    </li>
+
+                    <li class="sidebar-item {{ 'active' if request.endpoint == 'profile.change_password' else '' }}">
+                        <a class="sidebar-link" href="{{ url_for('profile.change_password') }}">
+                            {{ sidebar_icon('lock') }} <span
+                                class="align-middle">Change password</span>
+                        </a>
+                    </li>
+
                     <li class="sidebar-item {{ 'active' if request.endpoint == 'profile.two_factor_settings' else '' }}">
                         <a class="sidebar-link" href="{{ url_for('profile.two_factor_settings') }}">
                             {{ sidebar_icon('key') }} <span
@@ -241,6 +255,10 @@
                         <div class="dropdown-menu dropdown-menu-end">
                             <a class="dropdown-item" href="{{ url_for('profile.my_profile') }}">
                                 <i class="align-middle me-1" data-feather="user"></i> My profile</a>
+                            <a class="dropdown-item" href="{{ url_for('profile.active_sessions') }}">
+                                <i class="align-middle me-1" data-feather="monitor"></i> Active sessions</a>
+                            <a class="dropdown-item" href="{{ url_for('profile.change_password') }}">
+                                <i class="align-middle me-1" data-feather="lock"></i> Change password</a>
                             <a class="dropdown-item" href="{{ url_for('profile.two_factor_settings') }}">
                                 <i class="align-middle me-1" data-feather="key"></i> Two-Factor Auth</a>
                             <a class="dropdown-item" href="{{ url_for('auth.logout') }}">
