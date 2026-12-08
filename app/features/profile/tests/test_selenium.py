@@ -67,17 +67,23 @@ def _edit_field_values(driver):
 
 
 def _submit_when_settled(driver):
-    """Click submit only once the page has fully settled.
+    """Submit the profile form deterministically once the page has settled.
 
     The shell loads every feature's script plus CDN assets on each page, and a
-    click dispatched mid-layout can land beside the button and silently do
-    nothing: the POST never happens and the test times out waiting for the
-    flash. Waiting for readyState complete pins the layout first.
+    coordinate-based click dispatched mid-layout can miss the button and
+    silently do nothing. Using requestSubmit avoids hit-testing flakiness
+    in headless Chrome while preserving normal form submission semantics.
     """
     WebDriverWait(driver, 15).until(lambda d: d.execute_script("return document.readyState") == "complete")
     button = driver.find_element(By.ID, "submit")
-    driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", button)
-    button.click()
+    driver.execute_script("arguments[0].scrollIntoView({block: 'center', behavior: 'instant'});", button)
+    WebDriverWait(driver, 15).until(EC.element_to_be_clickable(button))
+    driver.execute_script(
+        "if (arguments[0].form && typeof arguments[0].form.requestSubmit === 'function') {"
+        " arguments[0].form.requestSubmit(arguments[0]);"
+        "} else { arguments[0].click(); }",
+        button,
+    )
 
 
 @pytest.mark.parametrize("path", ["/profile/summary", "/profile/edit"])

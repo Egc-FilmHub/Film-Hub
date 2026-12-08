@@ -25,7 +25,12 @@ La carpeta `docs/` organiza los procedimientos, especificaciones y registros que
 - **[Acta de Reunión - 17/11/2026](diario_equipo/acta_reunion_2026_11_17.md)**: Acta de la sesión de reparto de Work Items y definición de metodología.
 
 ### 3. Plantillas Operativas (`docs/plantillas/`)
-- **[Plantilla de Decisión Arquitectónica (ADR)](plantillas/plantilla_decision_tecnica_ADR.md)**: Modelo para justificar y documentar decisiones técnicas y de diseño relevantes.
+- **[Plantilla de Decisión Arquitectónica (ADR)](plantillas/plantilla_decision_tecnica_ADR.md)**: Modelo para justificar y documentar decisiones técnicas y de diseño relevantes, incluyendo trazabilidad de asistencia con IA (Cap. 5.5).
+
+### 4. Registros de Decisiones Arquitectónicas (`docs/adrs/`)
+- **[ADR-001: Control de Acceso Basado en Roles (RBAC)](adrs/ADR-001-control-acceso-rbac.md)**: Modelo de tres roles (`admin`, `curator`, `user`) sobre `User` (`#188`).
+- **[ADR-002: Arquitectura Polimórfica de Datasets para Film-Hub](adrs/ADR-002-arquitectura-polimorfica-datasets.md)**: Herencia *Joined Table* sobre `DataSet` + `FilmDataset` y validador CSV (`#178`).
+- **[ADR-003: Artefactos Inmutables Docker Hub -> Render y Módulo Webhook](adrs/ADR-003-artefactos-inmutables-dockerhub-render.md)**: Publicación de imágenes inmutables en Docker Hub, gate completo CI, endpoint `/health` y conservación pasiva de `webhook` (`#25`, `#29`).
 
 ---
 

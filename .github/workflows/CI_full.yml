@@ -76,6 +76,16 @@ jobs:
       - name: Run Selenium E2E Tests
         run: pytest -v -m e2e
 
+      - name: Dump Flask server logs on failure
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f flask.log ]; then
+            tail -n 100 flask.log
+          else
+            echo "flask.log not found."
+          fi
+
   docker-build-check:
     name: Verify Render Docker Image Build
     runs-on: ubuntu-24.04

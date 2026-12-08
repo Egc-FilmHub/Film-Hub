@@ -63,7 +63,7 @@
 | **P3** | Brechas Seg. 3 (`test_unit.py`, límites, `BUG-01`/`02`/`03` HTML, `pair-wise`), resumen cobertura y DORA | **En espera hasta cerrar CI/CD** (sin dependencia de `T11`) | Juan Felipe Pardo (`@jfpaardoo`) | Adrián Muñoz (`@adriaradillam`) | Tras cierre CI/CD |
 | **P4** | Locust para `GET /doi/<doi>/badge.svg` y API de `fakenodo` | **En espera hasta cerrar CI/CD** (fusionable en `#24`) | Adrián Muñoz (`@adriaradillam`) | Juan Felipe Pardo (`@jfpaardoo`) | Tras cierre CI/CD |
 | **P5** | Rollback por tag en Render (en `#17`/`#20`) + *feature flag* ligera en código | **En espera hasta cerrar CI/CD** (rollback en `#17`/`#20`; flag condicional) | Adrián Muñoz (`@adriaradillam`) | Luis Lucena (`@LuisLucena5`) | Tras cierre CI/CD (solo si hay margen) |
-| **P6** | `ADR-003` (Docker Hub -> Render y decisión `webhook`) + plantilla ADR con trazabilidad IA | **En espera hasta cerrar CI/CD** (solo Markdown) | Juan Felipe Pardo (`@jfpaardoo`) | José Vicente Sánchez (`@CGD5709`) | Tras cierre CI/CD |
+| **P6** | `ADR-003` (Docker Hub -> Render y decisión `webhook`) + plantilla ADR con trazabilidad IA | **En espera hasta cerrar CI/CD** (solo Markdown) | Juan Felipe Pardo (`@jfpaardoo`) | Adrián Muñoz (`@adriaradillam`) | Tras cierre CI/CD |
 
 ### Especificación Técnica de Referencia de las Propuestas
 1. **`P1` — Imagen Docker Inmutable en Docker Hub para Render, `/health` y Gate Completo de CI** (rama `ci/dockerhub-immutable-release`):
@@ -83,9 +83,9 @@
 | Revisor pre-merge | Tareas asignadas para revisar (bloque activo + eventuales propuestas) | Carga total |
 | :--- | :--- | :--- |
 | **`@jfpaardoo`** | `T11`, `#24` (`T10`), `T5` | **3** revisiones |
-| **`@adriaradillam`** | `#5`, `#9`, `#21` (`T15`) (+ `P3` si se activa) | **3** (+1) |
+| **`@adriaradillam`** | `#5`, `#9`, `#21` (`T15`) (+ `P3`, `P6` si se activan) | **3** (+2) |
 | **`@LuisLucena5`** | `#19`, `P1`, `#20` (`T16`) (+ `P5` si se activa) | **3** (+1) |
-| **`@CGD5709`** | `#26` (esta acta), `#17` (`T6`), `#8`, `#23` (`T9`) (+ `P6` si se activa) | **4** (+1) |
+| **`@CGD5709`** | `#26` (esta acta), `#17` (`T6`), `#8`, `#23` (`T9`) | **4** |
 
 - **Fase 1 — Miércoles `02/12` y Jueves `03/12` (Bloque crítico CI/CD + `P1` + Render + Work Items base):**
   - Cierre de `#13` y `#19` (`T12`), avance/cierre de `T11`, `#24` (`T10`), `#5` y `#8`.
