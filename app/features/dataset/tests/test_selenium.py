@@ -22,10 +22,19 @@ pytestmark = pytest.mark.e2e
 
 PASSWORD = "1234"
 
-# Seeded development data: each user owns two synchronized datasets.
+# Seeded development data: UVL datasets plus curated TMDB Film-Hub datasets.
 DATASETS_BY_OWNER = {
-    "user1@example.com": {"Sample dataset 1", "Sample dataset 3"},
-    "user2@example.com": {"Sample dataset 2", "Sample dataset 4"},
+    "user1@example.com": {
+        "Sample dataset 1",
+        "Sample dataset 3",
+        "TMDB Sci-Fi Classics",
+        "TMDB Animation Collection",
+    },
+    "user2@example.com": {
+        "Sample dataset 2",
+        "Sample dataset 4",
+        "TMDB Drama & Crime",
+    },
 }
 ALL_SEEDED_TITLES = set().union(*DATASETS_BY_OWNER.values())
 

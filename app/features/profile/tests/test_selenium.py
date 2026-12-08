@@ -31,16 +31,30 @@ USER_ONE = {
     "name": "John",
     "surname": "Doe",
     "affiliation": "Some University",
-    "datasets": {"Sample dataset 1": "10.1234/dataset1", "Sample dataset 3": "10.1234/dataset3"},
-    "foreign_datasets": ["Sample dataset 2", "Sample dataset 4"],
+    "datasets": {
+        "Sample dataset 1": "10.1234/dataset1",
+        "Sample dataset 3": "10.1234/dataset3",
+        "TMDB Sci-Fi Classics": "10.1234/film-dataset1",
+        "TMDB Animation Collection": "10.1234/film-dataset3",
+    },
+    "foreign_datasets": ["Sample dataset 2", "Sample dataset 4", "TMDB Drama & Crime"],
 }
 USER_TWO = {
     "email": "user2@example.com",
     "name": "Jane",
     "surname": "Doe",
     "affiliation": "Some University",
-    "datasets": {"Sample dataset 2": "10.1234/dataset2", "Sample dataset 4": "10.1234/dataset4"},
-    "foreign_datasets": ["Sample dataset 1", "Sample dataset 3"],
+    "datasets": {
+        "Sample dataset 2": "10.1234/dataset2",
+        "Sample dataset 4": "10.1234/dataset4",
+        "TMDB Drama & Crime": "10.1234/film-dataset2",
+    },
+    "foreign_datasets": [
+        "Sample dataset 1",
+        "Sample dataset 3",
+        "TMDB Sci-Fi Classics",
+        "TMDB Animation Collection",
+    ],
 }
 
 

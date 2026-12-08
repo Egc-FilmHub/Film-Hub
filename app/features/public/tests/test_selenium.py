@@ -24,8 +24,11 @@ SEEDED_DATASET_TITLES = {
     "Sample dataset 2",
     "Sample dataset 3",
     "Sample dataset 4",
+    "TMDB Sci-Fi Classics",
+    "TMDB Drama & Crime",
+    "TMDB Animation Collection",
 }
-SEEDED_DATASET_COUNT = 4
+SEEDED_DATASET_COUNT = len(SEEDED_DATASET_TITLES)
 SEEDED_FEATURE_MODEL_COUNT = 12
 LATEST_DATASETS_SHOWN = 5
 
@@ -117,7 +120,7 @@ def test_landing_page_lists_the_latest_datasets_with_links_to_their_doi():
         assert len(links) == expected_cards
 
         titles = {link.text.strip() for link in links}
-        assert titles == SEEDED_DATASET_TITLES
+        assert titles.issubset(SEEDED_DATASET_TITLES)
 
         for link in links:
             assert re.search(r"/doi/10\.\d+/\S+$", link.get_attribute("href"))
