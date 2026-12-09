@@ -13,6 +13,7 @@ from flask import (
 )
 from flask_login import current_user, login_required
 
+from app.feature_flags import is_feature_enabled
 from app.features.dataset import dataset_bp
 from app.features.dataset.badge import build_badge_snippets, render_dataset_badge_svg, render_not_found_badge_svg
 from app.features.dataset.forms import DataSetForm
@@ -97,6 +98,9 @@ def download_dataset(dataset_id):
 
 @dataset_bp.route("/doi/<path:doi>/badge.svg", methods=["GET"])
 def dataset_badge(doi):
+    if not is_feature_enabled("FEATURE_EMBED_BADGE_ENABLED"):
+        return jsonify({"error": "Embeddable dataset badges are temporarily disabled"}), 503
+
     new_doi = doi_mapping_service.get_new_doi(doi)
     if new_doi:
         return redirect(url_for("dataset.dataset_badge", doi=new_doi), code=302)

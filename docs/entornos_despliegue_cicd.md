@@ -144,7 +144,8 @@ Para mantener la trazabilidad y la seguridad en todos los entornos, aplicamos la
    * En GitHub Actions, el secreto `RENDER_DEPLOY_HOOK_URL` y la variable `RENDER_PROD_URL` se almacenan exclusivamente en el entorno protegido `production` de GitHub, mientras que `DOCKERHUB_USERNAME` y `DOCKERHUB_TOKEN` se gestionan como secretos de repositorio para la publicación de imágenes inmutables.
    * En Render (tanto *staging* como producción), `SECRET_KEY` (obligatoria en `ProductionConfig`) y las credenciales de MariaDB se configuran desde el panel de variables de entorno de la plataforma.
 3. **Activación declarativa de funcionalidades por entorno**:
-   * El archivo `pyproject.toml` (`[tool.splent]`) declara de forma explícita qué módulos (`features`, `features_dev`, `features_prod`) se cargan según el entorno (`dev` frente a `prod`). Esto nos permite controlar qué se activa en cada entorno sin añadir herramientas externas de *feature flags*.
+   * El archivo `pyproject.toml` (`[tool.splent]`) declara de forma explícita qué módulos (`features`, `features_dev`, `features_prod`) se cargan según el entorno (`dev` frente a `prod`).
+   * Adicionalmente, `app/feature_flags.py` proporciona un registro ligero de *feature flags* gobernadas por variables de entorno (expuestas en `GET /feature-flags` y como global de Jinja `is_feature_enabled`) para separar el despliegue de la activación (*deploy* frente a *rollout*) sin añadir dependencias SaaS externas. En Render, actualizar una variable de entorno provoca el reinicio automático del contenedor reutilizando la misma imagen inmutable.
 4. **Migraciones de base de datos**:
    * Cualquier cambio en el modelo de datos se gestiona siempre mediante migraciones versionadas en `migrations/` (Alembic / Flask-Migrate), nunca modificando tablas a mano en la base de datos de *staging* o producción.
 
@@ -164,14 +165,33 @@ En Film-Hub hemos optado por **Entrega Continua (*Continuous Delivery*)** con ap
 
 Asumiendo que incluso con CI/CD y preproducción puede llegar un fallo a producción, hemos definido dos respuestas según la naturaleza del problema:
 
-* ***Rollback* (vuelta atrás rápida)**:
+* ***Rollback* por etiqueta inmutable (vuelta atrás rápida sin recompilar)**:
   * **Cuándo usarlo**: si el fallo aparece justo tras un despliegue y **no** ha habido migraciones destructivas en MariaDB (cuando la versión anterior sigue siendo compatible con el esquema y datos actuales).
-  * **Cómo ejecutarlo**:
-    1. Desde GitHub Actions (`CD_render.yml` mediante `workflow_dispatch`), indicar en el parámetro `image_tag` la etiqueta inmutable de Docker Hub de la última versión estable anterior (por ejemplo `sha-<short_sha>` o `v1.0.0`) y aprobar el despliegue en `production`, o bien pulsar **Rollback** desde el panel de **Render.com** (recuperación en pocos minutos sin recompilar código).
-    2. En Git, reflejar el estado en `main` si procede (por ejemplo mediante `git revert` para no reescribir la historia compartida) y registrar la incidencia en [Gestión de Bugs e Incidencias](gestion_bugs_e_incidencias.md).
+  * **Procedimiento operativo validado (`CD_render.yml` + Docker Hub)**:
+    1. **Verificar compatibilidad de migraciones**: comprobar `migrations/versions/` y `flask db heads` para confirmar que el último despliegue no aplicó cambios destructivos de esquema incompatibles con la versión previa.
+    2. **Seleccionar la etiqueta inmutable objetivo**: localizar en Docker Hub o en las GitHub Releases la etiqueta inmutable de la última versión estable anterior (por ejemplo `:v1.0.0`, `:sha-ea7a650` u otra `:sha-<short_sha>` publicada previamente por `CD_dockerhub.yml`).
+    3. **Lanzar el despliegue dirigido en GitHub Actions**: ejecutar `CD_render.yml` mediante `workflow_dispatch` sobre `main` indicando `image_tag` (por interfaz web o vía CLI: `gh workflow run "CD Deploy to Render" --ref main -f image_tag=v1.0.0`), esperar el verde del *CI Gate* (los 6 checks obligatorios) y aprobar manualmente el paso en el entorno protegido `production`. El workflow envía `POST ${RENDER_DEPLOY_HOOK_URL}?imgURL=docker.io/<usuario>/film-hub:<image_tag>` y valida el servicio mediante el *smoke test* automático contra `https://film-hub-prod.onrender.com/health` (`HTTP 200`, `{"status": "ok", "database": "ok"}`), complementado con la comprobación de `GET /feature-flags`.
+    4. **Alternativa de emergencia en Render**: si GitHub Actions no estuviera disponible, usar la acción **Rollback** directamente desde el historial del servicio en el panel de **Render.com**.
+  * **Reflejo en Git**: registrar la incidencia en [Gestión de Bugs e Incidencias](gestion_bugs_e_incidencias.md) y, si procede revertir el código en la historia compartida, utilizar `git revert` sobre `main`/`trunk` sin reescribir historial (`--force` prohibido).
 * ***Rollforward* (corrección hacia delante)**:
   * **Cuándo usarlo**: si el despliegue introdujo una migración de esquema o un cambio de formato de datos incompatible con la versión anterior, donde volver atrás provocaría más errores.
   * **Cómo ejecutarlo**:
     1. Crear una rama `hotfix/<resumen>` desde `main`.
     2. Añadir una prueba de regresión que reproduzca el fallo y aplicar la corrección mínima.
     3. Validar en local y en CI, fusionar en `main` (y sincronizar de vuelta a `trunk`), y aprobar el nuevo despliegue en Render mediante `CD_render.yml`.
+
+| Situación observada en PROD | Mecanismo recomendado | Motivo |
+| :--- | :--- | :--- |
+| Regresión funcional en versión recién desplegada con esquema compatible | ***Rollback* por `image_tag` (`CD_render.yml`)** | Restaura la imagen inmutable anterior en minutos sin recompilar artefactos. |
+| Incidencia aislada en una capacidad no crítica controlada por flag | ***Feature flag* (`FEATURE_*`)** | Permite desactivar la funcionalidad afectada (`HTTP 503` controlado) conservando el resto del despliegue activo. |
+| Fallo acompañado de migración Alembic destructiva o cambio incompatible de esquema | ***Rollforward* (`hotfix/<version>-*`)** | Evita desajustes entre código antiguo y esquema nuevo de MariaDB. |
+
+### 4.3. Separación entre *Deploy* y *Rollout* (*Feature Flags*)
+
+Para desacoplar la publicación de código (*deploy*) de su activación operativa (*rollout*), el módulo `app/feature_flags.py` centraliza banderas booleanas leídas de variables de entorno con comportamiento *fail-safe* (valores vacíos o no reconocidos retornan al valor por defecto sin lanzar excepciones) y diagnóstico en `GET /feature-flags`:
+
+| Variable de entorno | Valor por defecto | Propósito y efecto |
+| :--- | :--- | :--- |
+| `FEATURE_FILM_CATALOG_ENABLED` | `true` | Controla la disponibilidad operativa del catálogo cinematográfico de Film-Hub. |
+| `FEATURE_EMBED_BADGE_ENABLED` | `true` | Activa las insignias SVG dinámicas (`/doi/<doi>/badge.svg`); al fijarse a `false`, `off`, `0` o `no`, el endpoint responde de forma controlada con `HTTP 503` sin afectar al resto de rutas. |
+| `FEATURE_MAINTENANCE_BANNER_ENABLED` | `false` | Permite habilitar avisos de mantenimiento desde plantilla (`is_feature_enabled(...)`) sin reconstruir la imagen. |
