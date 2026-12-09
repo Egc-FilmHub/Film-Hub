@@ -6,24 +6,23 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <meta name="description"
-          content="Repository of feature models in UVL format integrated with Zenodo and FlamaPy">
-    <meta name="author" content="University of Seville">
+          content="Film-Hub: Open repository for cinema datasets and UVL feature models integrated with Zenodo.">
+    <meta name="author" content="EGC Film-Hub Team - University of Seville">
     <meta name="keywords"
-          content="diversolab, uvl, feature models, software product line, university of seville,
-           university of malaga, university of ulm, david romero, david benavides, jose a galindo, jose miguel horcas,
-chico sundermann">
+          content="film-hub, cinema datasets, film metadata, uvl, feature models, open science, university of seville">
 
     <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for("static", filename="img/icons/filmhub-favicon.svg") }}"/>
     <link rel="shortcut icon" href="{{ url_for("static", filename="img/icons/icon-250x250.png") }}"/>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-  
-    <link rel="canonical" href="https://www.uvlhub.io"/>
 
-    <title>{{ FLASK_APP_NAME }} - Repository of feature models in UVL </title>
+    <title>{{ FLASK_APP_NAME or 'Film-Hub' }} - Cinema Datasets & Feature Models Repository</title>
 
     <link rel="stylesheet" href="{{ url_for("static", filename="css/app.css") }}">
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for("static", filename="css/own.css") }}">
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
 
     <script src="https://unpkg.com/dropzone@5/dist/min/dropzone.min.js"></script>
 
@@ -31,18 +30,59 @@ chico sundermann">
 
     <link rel="stylesheet" href="{{ url_for("static", filename="css/dropzone.css") }}">
 
-    <link rel="stylesheet" href="{{ url_for("static", filename="css/own.css") }}">
-
 </head>
 
 <body>
+{% macro sidebar_icon(name) -%}
+{% if name in ['home', 'search', 'film', 'users', 'log-in', 'user-plus', 'upload', 'list', 'shield', 'user', 'key', 'log-out'] %}
+<svg class="feather feather-{{ name }} align-middle" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{% if name == 'home' %}<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline>
+{% elif name == 'search' %}<circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+{% elif name == 'film' %}<rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="7" x2="7" y2="7"></line><line x1="2" y1="17" x2="7" y2="17"></line><line x1="17" y1="17" x2="22" y2="17"></line><line x1="17" y1="7" x2="22" y2="7"></line>
+{% elif name == 'users' %}<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+{% elif name == 'log-in' %}<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line>
+{% elif name == 'user-plus' %}<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line>
+{% elif name == 'upload' %}<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line>
+{% elif name == 'list' %}<line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line>
+{% elif name == 'shield' %}<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+{% elif name == 'user' %}<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>
+{% elif name == 'key' %}<path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+{% elif name == 'log-out' %}<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line>
+{% endif %}
+</svg>
+{%- else -%}
+<i class="align-middle" data-feather="{{ name }}"></i>
+{%- endif -%}
+{%- endmacro %}
 <div class="wrapper">
 
     <nav id="sidebar" class="sidebar js-sidebar">
         <div class="sidebar-content js-simplebar">
-            <a class="sidebar-brand" href="{{ url_for('public.index') }}">
-                <img src="{{ url_for("static", filename="img/logos/logo-dark.svg") }}" class="d-block"
-                     style="max-width: 100%; height: auto;">
+            <a class="sidebar-brand" href="{{ url_for('public.index') }}" aria-label="Film-Hub home">
+                <svg xmlns="http://www.w3.org/2000/svg" width="212" height="46" viewBox="0 0 240 52" role="img" aria-label="Film-Hub" class="d-block filmhub-brand-logo">
+                    <defs>
+                        <linearGradient id="fh-brand-grad-inline" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#e11d48"/>
+                            <stop offset="100%" stop-color="#f59e0b"/>
+                        </linearGradient>
+                    </defs>
+                    <rect x="4" y="6" width="40" height="40" rx="10" fill="url(#fh-brand-grad-inline)"/>
+                    <rect x="9" y="10" width="4" height="4" rx="1" fill="#14121d" fill-opacity="0.72"/>
+                    <rect x="17" y="10" width="4" height="4" rx="1" fill="#14121d" fill-opacity="0.72"/>
+                    <rect x="27" y="10" width="4" height="4" rx="1" fill="#14121d" fill-opacity="0.72"/>
+                    <rect x="35" y="10" width="4" height="4" rx="1" fill="#14121d" fill-opacity="0.72"/>
+                    <rect x="9" y="38" width="4" height="4" rx="1" fill="#14121d" fill-opacity="0.72"/>
+                    <rect x="17" y="38" width="4" height="4" rx="1" fill="#14121d" fill-opacity="0.72"/>
+                    <rect x="27" y="38" width="4" height="4" rx="1" fill="#14121d" fill-opacity="0.72"/>
+                    <rect x="35" y="38" width="4" height="4" rx="1" fill="#14121d" fill-opacity="0.72"/>
+                    <polygon points="20,19 20,33 32,26" fill="#ffffff"/>
+                    <text x="54" y="29" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="700" letter-spacing="-0.4">
+                        <tspan fill="#f8fafc">Film</tspan><tspan fill="#f59e0b">-Hub</tspan>
+                    </text>
+                    <text x="55" y="42" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="8.2" font-weight="600" letter-spacing="1.6" fill="#94a3b8">
+                        CINEMA DATA REPOSITORY
+                    </text>
+                </svg>
             </a>
 
 
@@ -59,7 +99,7 @@ chico sundermann">
                 {% for item in get_nav_items() %}
                 <li class="sidebar-item {{ 'active' if request.path == item.href else '' }}">
                     <a class="sidebar-link" href="{{ item.href }}">
-                        <i class="align-middle" data-feather="{{ item.icon }}"></i> <span
+                        {{ sidebar_icon(item.icon) }} <span
                             class="align-middle">{{ item.label }}</span>
                     </a>
                 </li>
@@ -73,13 +113,13 @@ chico sundermann">
 
                     <li class="sidebar-item {{ 'active' if request.endpoint == 'auth.login' else '' }}">
                         <a class="sidebar-link" href="{{ url_for('auth.login') }}">
-                            <i class="align-middle" data-feather="log-in"></i> <span class="align-middle">Login</span>
+                            {{ sidebar_icon('log-in') }} <span class="align-middle">Login</span>
                         </a>
                     </li>
 
                     <li class="sidebar-item {{ 'active' if request.endpoint == 'auth.show_signup_form' else '' }}">
                         <a class="sidebar-link" href="{{ url_for('auth.show_signup_form') }}">
-                            <i class="align-middle" data-feather="user-plus"></i> <span
+                            {{ sidebar_icon('user-plus') }} <span
                                 class="align-middle">Sign Up</span>
                         </a>
                     </li>
@@ -92,21 +132,21 @@ chico sundermann">
 
                     <li class="sidebar-item {{ 'active' if request.endpoint == 'dataset.create_dataset' else '' }}">
                         <a class="sidebar-link" href="{{ url_for('dataset.create_dataset') }}">
-                            <i class="align-middle" data-feather="upload"></i> <span
+                            {{ sidebar_icon('upload') }} <span
                                 class="align-middle">Upload dataset</span>
                         </a>
                     </li>
 
                     <li class="sidebar-item {{ 'active' if request.endpoint == 'filmdataset.create_filmdataset' else '' }}">
                         <a class="sidebar-link" href="{{ url_for('filmdataset.create_filmdataset') }}">
-                            <i class="align-middle" data-feather="film"></i> <span
+                            {{ sidebar_icon('film') }} <span
                                 class="align-middle">Upload film dataset</span>
                         </a>
                     </li>
 
                     <li class="sidebar-item {{ 'active' if request.endpoint == 'dataset.list_dataset' else '' }}">
                         <a class="sidebar-link" href="{{ url_for('dataset.list_dataset') }}">
-                            <i class="align-middle" data-feather="list"></i> <span
+                            {{ sidebar_icon('list') }} <span
                                 class="align-middle">My datasets</span>
                         </a>
                     </li>
@@ -118,7 +158,7 @@ chico sundermann">
 
                     <li class="sidebar-item {{ 'active' if request.endpoint == 'auth.admin_users' else '' }}">
                         <a class="sidebar-link" href="{{ url_for('auth.admin_users') }}">
-                            <i class="align-middle" data-feather="shield"></i> <span
+                            {{ sidebar_icon('shield') }} <span
                                 class="align-middle">Manage roles</span>
                         </a>
                     </li>
@@ -130,21 +170,35 @@ chico sundermann">
 
                     <li class="sidebar-item {{ 'active' if request.endpoint == 'profile.edit_profile' else '' }}">
                         <a class="sidebar-link" href="{{ url_for('profile.edit_profile') }}">
-                            <i class="align-middle" data-feather="user"></i> <span
+                            {{ sidebar_icon('user') }} <span
                                 class="align-middle">Edit profile</span>
+                        </a>
+                    </li>
+
+                    <li class="sidebar-item {{ 'active' if request.endpoint == 'profile.active_sessions' else '' }}">
+                        <a class="sidebar-link" href="{{ url_for('profile.active_sessions') }}">
+                            {{ sidebar_icon('monitor') }} <span
+                                class="align-middle">Active sessions</span>
+                        </a>
+                    </li>
+
+                    <li class="sidebar-item {{ 'active' if request.endpoint == 'profile.change_password' else '' }}">
+                        <a class="sidebar-link" href="{{ url_for('profile.change_password') }}">
+                            {{ sidebar_icon('lock') }} <span
+                                class="align-middle">Change password</span>
                         </a>
                     </li>
 
                     <li class="sidebar-item {{ 'active' if request.endpoint == 'profile.two_factor_settings' else '' }}">
                         <a class="sidebar-link" href="{{ url_for('profile.two_factor_settings') }}">
-                            <i class="align-middle" data-feather="key"></i> <span
+                            {{ sidebar_icon('key') }} <span
                                 class="align-middle">Two-Factor Auth</span>
                         </a>
                     </li>
 
                     <li class="sidebar-item">
                         <a class="sidebar-link" href="{{ url_for('auth.logout') }}">
-                            <i class="align-middle" data-feather="log-out"></i> <span
+                            {{ sidebar_icon('log-out') }} <span
                                 class="align-middle">Log out</span>
                         </a>
                     </li>
@@ -157,7 +211,7 @@ chico sundermann">
             <div class="sidebar-cta text-center">
                 <div class="sidebar-cta-content">
                     <div class="text">
-                        Compilation build <a href="https://github.com/diverso-lab/uvlhub/releases/tag/{{ APP_VERSION }}" target="_blank">{{ APP_VERSION }}</a>
+                        Film-Hub build <a href="https://github.com/Egc-FilmHub/Film-Hub/releases/tag/{{ APP_VERSION }}" target="_blank">{{ APP_VERSION }}</a>
                     </div>
                 </div>
             </div>
@@ -176,7 +230,7 @@ chico sundermann">
             <form class="d-none d-sm-inline-block" onsubmit="submitSearchForm(event)">
                 <div class="input-group input-group-navbar">
                     <input type="text" id="search-query" class="form-control rounded-search"
-                           placeholder="Search datasets..." aria-label="Search">
+                           placeholder="Search film &amp; UVL datasets..." aria-label="Search">
                 </div>
             </form>
 
@@ -201,6 +255,10 @@ chico sundermann">
                         <div class="dropdown-menu dropdown-menu-end">
                             <a class="dropdown-item" href="{{ url_for('profile.my_profile') }}">
                                 <i class="align-middle me-1" data-feather="user"></i> My profile</a>
+                            <a class="dropdown-item" href="{{ url_for('profile.active_sessions') }}">
+                                <i class="align-middle me-1" data-feather="monitor"></i> Active sessions</a>
+                            <a class="dropdown-item" href="{{ url_for('profile.change_password') }}">
+                                <i class="align-middle me-1" data-feather="lock"></i> Change password</a>
                             <a class="dropdown-item" href="{{ url_for('profile.two_factor_settings') }}">
                                 <i class="align-middle me-1" data-feather="key"></i> Two-Factor Auth</a>
                             <a class="dropdown-item" href="{{ url_for('auth.logout') }}">
@@ -230,17 +288,16 @@ chico sundermann">
                 <div class="row text-muted">
                     <div class="col-6 text-start">
                         <p class="mb-0">
-                            <strong>{{ FLASK_APP_NAME }} </strong> University of Seville · University of Malaga ·
-                            University of Ulm
+                            <strong>{{ FLASK_APP_NAME or 'Film-Hub' }}</strong> &middot; EGC 2026/2027 &middot; University of Seville
                         </p>
                     </div>
                     <div class="col-6 text-end">
                         <ul class="list-inline">
                             <li class="list-inline-item">
-                                <a class="text-muted" href="https://github.com/diverso-lab/uvlhub"
+                                <a class="text-muted" href="https://github.com/Egc-FilmHub/Film-Hub"
                                    target="_blank">
                                     <i class="align-middle" data-feather="github"></i>
-                                    Repository on GitHub</a>
+                                    Film-Hub on GitHub</a>
                             </li>
                         </ul>
                     </div>

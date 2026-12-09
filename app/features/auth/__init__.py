@@ -20,6 +20,6 @@ def init_feature(app: Flask) -> None:
 
     @login_manager.user_loader
     def load_user(user_id):
-        from app.features.auth.models import User
+        from app.features.auth.services import AuthenticationService
 
-        return User.query.get(int(user_id))
+        return AuthenticationService().validate_and_load_user(user_id)
