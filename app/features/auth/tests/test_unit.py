@@ -78,8 +78,10 @@ def test_totp_qr_generation_contains_issuer_and_png_data_uri():
     assert data_uri.startswith("data:image/png;base64,")
 
     valid_code = pyotp.TOTP(secret).now()
+    wrong_code = "000000" if valid_code != "000000" else "111111"
     assert service.verify_totp_code(secret, valid_code) is True
     assert service.verify_totp_code(secret, f" {valid_code[:3]} {valid_code[3:]} ") is True
+    assert service.verify_totp_code(secret, wrong_code) is False
 
 
 @pytest.mark.parametrize(

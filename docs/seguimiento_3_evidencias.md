@@ -3,7 +3,7 @@
 **Proyecto:** Film-Hub (`Egc-FilmHub/Film-Hub`)  
 **Asignatura:** Evolución y Gestión de la Configuración (EGC 2026/2027)  
 **Fecha de corte:** 10/12/2026  
-**Ramas verificadas:** `trunk` (`e8b4a47`) y `main` (`e61d8b3` / `v1.3.0`, despliegue PROD `48563079121`)  
+**Ramas verificadas:** `trunk` (cierre `#34`, `Pytest` run `48580138945`) y `main` (`e61d8b3` / `v1.3.0`, despliegue PROD `48563079121`)  
 **Responsable de consolidación:** Juan Felipe Pardo Carrillo (`@jfpaardoo`) — QA
 
 > Documentos relacionados: [Metodología de CI/CD y Estrategia de Pruebas](Metodologia_CI-CD.md), [Entornos de Despliegue](entornos_despliegue_cicd.md), [ADR-003 (Docker Hub -> Render y webhook)](adrs/ADR-003-artefactos-inmutables-dockerhub-render.md), [Gestión de Bugs e Incidencias](gestion_bugs_e_incidencias.md) y [Descomposición de Work Items](descomposicion_work_items.md).
@@ -12,7 +12,7 @@
 
 ## 1. Bloque 1 — Estrategia, Inventario y Cobertura de Pruebas
 
-### 1.1. Resumen Global Verificado en `trunk` (`e8b4a47`)
+### 1.1. Resumen Global Verificado en `trunk` (`#34`, run `48580138945`)
 
 - **Suite rápida (`Pytest`):** `510 passed, 60 deselected` (verificado en local y CI Nivel 1).
 - **Suite E2E (`CI Full`, run `48553926481`):** `60 passed, 510 deselected` en `88.63s` sobre Chrome headless + MariaDB 12.0.2.
