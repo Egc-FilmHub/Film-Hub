@@ -27,12 +27,18 @@ pytestmark = pytest.mark.e2e
 
 # Seeded development data. Every seeded dataset is synchronized, so all of
 # them are searchable.
-SEEDED_DATASET_TITLES = {
+SEEDED_UVL_TITLES = {
     "Sample dataset 1",
     "Sample dataset 2",
     "Sample dataset 3",
     "Sample dataset 4",
 }
+SEEDED_FILM_TITLES = {
+    "TMDB Sci-Fi Classics",
+    "TMDB Drama & Crime",
+    "TMDB Animation Collection",
+}
+SEEDED_DATASET_TITLES = SEEDED_UVL_TITLES | SEEDED_FILM_TITLES
 SEEDED_DATASET_COUNT = len(SEEDED_DATASET_TITLES)
 
 # "file7.uvl" is the only seeded UVL file whose name contains "file7", and it
@@ -71,6 +77,12 @@ def open_explore(driver, host, query=""):
     WebDriverWait(driver, 15).until(EC.presence_of_element_located((By.ID, "query")))
 
 
+def _scroll_and_click(driver, element):
+    """Scroll instantly into view before clicking to avoid smooth-scroll flakes."""
+    driver.execute_script("arguments[0].scrollIntoView({block: 'center', behavior: 'instant'});", element)
+    WebDriverWait(driver, 15).until(EC.element_to_be_clickable(element)).click()
+
+
 def test_explore_page_offers_the_whole_search_form():
     driver = initialize_driver()
     try:
@@ -86,6 +98,11 @@ def test_explore_page_offers_the_whole_search_form():
         assert driver.find_element(By.ID, "csrf_token").get_attribute("value")
 
         assert driver.find_element(By.ID, "query").get_attribute("autofocus") is not None
+        assert driver.find_element(By.ID, "dataset_type").is_displayed()
+        assert driver.find_element(By.ID, "genre").is_displayed()
+        assert driver.find_element(By.ID, "min_year").is_displayed()
+        assert driver.find_element(By.ID, "max_year").is_displayed()
+        assert driver.find_element(By.ID, "min_rating").is_displayed()
         assert driver.find_element(By.ID, "clear-filters").is_displayed()
 
         sorting = driver.find_elements(By.CSS_SELECTOR, 'input[name="sorting"]')
@@ -173,7 +190,7 @@ def test_clearing_the_filters_restores_the_full_result_list():
         query_input.send_keys(NARROWING_QUERY)
         wait_for_results(driver, 1)
 
-        driver.find_element(By.ID, "clear-filters").click()
+        _scroll_and_click(driver, driver.find_element(By.ID, "clear-filters"))
 
         cards = wait_for_results(driver, SEEDED_DATASET_COUNT)
         assert card_titles(cards) == SEEDED_DATASET_TITLES
@@ -230,5 +247,62 @@ def test_a_result_card_links_to_the_dataset_and_to_its_download():
 
         download_link = card.find_element(By.CSS_SELECTOR, 'a[href^="/dataset/download/"]')
         assert "Download" in download_link.text
+    finally:
+        close_driver(driver)
+
+
+def test_filtering_by_dataset_type_separates_film_and_uvl_datasets():
+    driver = initialize_driver()
+    try:
+        host = get_host_for_selenium_testing()
+        open_explore(driver, host)
+        wait_for_results(driver, SEEDED_DATASET_COUNT)
+
+        dataset_type = Select(driver.find_element(By.ID, "dataset_type"))
+
+        dataset_type.select_by_value("film")
+        film_cards = wait_for_results(driver, len(SEEDED_FILM_TITLES))
+        assert card_titles(film_cards) == SEEDED_FILM_TITLES
+
+        dataset_type.select_by_value("uvl")
+        uvl_cards = wait_for_results(driver, len(SEEDED_UVL_TITLES))
+        assert card_titles(uvl_cards) == SEEDED_UVL_TITLES
+
+        dataset_type.select_by_value("any")
+        all_cards = wait_for_results(driver, SEEDED_DATASET_COUNT)
+        assert card_titles(all_cards) == SEEDED_DATASET_TITLES
+    finally:
+        close_driver(driver)
+
+
+def test_cinema_filters_narrow_film_datasets_and_clear_filters_resets_them():
+    driver = initialize_driver()
+    try:
+        host = get_host_for_selenium_testing()
+        open_explore(driver, host)
+        wait_for_results(driver, SEEDED_DATASET_COUNT)
+
+        genre_input = driver.find_element(By.ID, "genre")
+        genre_input.send_keys("Sci-Fi")
+        cards = wait_for_results(driver, 1)
+        assert card_titles(cards) == {"TMDB Sci-Fi Classics"}
+
+        _scroll_and_click(driver, driver.find_element(By.ID, "clear-filters"))
+        wait_for_results(driver, SEEDED_DATASET_COUNT)
+        assert genre_input.get_attribute("value") == ""
+
+        rating_input = driver.find_element(By.ID, "min_rating")
+        rating_input.send_keys("8.5")
+        cards = wait_for_results(driver, 1)
+        assert card_titles(cards) == {"TMDB Drama & Crime"}
+
+        _scroll_and_click(driver, driver.find_element(By.ID, "clear-filters"))
+        wait_for_results(driver, SEEDED_DATASET_COUNT)
+        assert rating_input.get_attribute("value") == ""
+
+        min_year_input = driver.find_element(By.ID, "min_year")
+        min_year_input.send_keys("2020")
+        cards = wait_for_results(driver, 1)
+        assert card_titles(cards) == {"TMDB Animation Collection"}
     finally:
         close_driver(driver)

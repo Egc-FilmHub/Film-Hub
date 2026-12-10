@@ -1,0 +1,11 @@
+title,year,genre,rating,duration,director
+Alien,1979,Sci-Fi|Horror,8.1,117,Ridley Scott
+Blade Runner,1982,Sci-Fi|Thriller,7.9,117,Ridley Scott
+Back to the Future,1985,Sci-Fi|Adventure,8.3,116,Robert Zemeckis
+Terminator 2: Judgment Day,1991,Sci-Fi|Action,8.1,137,James Cameron
+Jurassic Park,1993,Sci-Fi|Adventure,8.0,127,Steven Spielberg
+The Matrix,1999,Sci-Fi|Action,8.2,136,Lana Wachowski
+WALL-E,2008,Sci-Fi|Animation,8.1,98,Andrew Stanton
+Inception,2010,Sci-Fi|Action,8.4,148,Christopher Nolan
+Interstellar,2014,Sci-Fi|Drama,8.4,169,Christopher Nolan
+Ex Machina,2014,Sci-Fi|Drama,7.6,108,Alex Garland

@@ -9,6 +9,7 @@ from app.features.auth.models import User
 from app.features.dataset.models import Author, DataSet, DSMetaData, PublicationType
 from app.features.explore.services import ExploreService
 from app.features.featuremodel.models import FeatureModel, FMMetaData
+from app.features.filmdataset.models import FilmDataset
 
 pytestmark = pytest.mark.service
 
@@ -109,3 +110,39 @@ def test_filter_forwards_publication_type_to_the_repository(test_app, clean_data
     with test_app.app_context():
         _seed_corpus()
         assert _titles(ExploreService().filter(publication_type="book")) == ["Car Configurator"]
+
+
+def test_filter_forwards_cinema_filters_to_the_repository(test_app, clean_database):
+    with test_app.app_context():
+        _seed_corpus()
+        meta = DSMetaData(
+            title="TMDB Classics",
+            description="cinema classics",
+            publication_type=PublicationType.DATA_MANAGEMENT_PLAN,
+            dataset_doi="10.1234/film-service",
+            tags="tmdb,sci-fi",
+        )
+        db.session.add(meta)
+        db.session.flush()
+        db.session.add(Author(name="Curator", affiliation="Film-Hub", ds_meta_data_id=meta.id))
+        db.session.add(
+            FilmDataset(
+                user_id=_owner().id,
+                ds_meta_data_id=meta.id,
+                created_at=datetime(2024, 6, 1),
+                csv_filename="classics.csv",
+                total_movies=10,
+                min_year=1982,
+                max_year=2014,
+                primary_genre="Sci-Fi",
+                avg_rating=8.4,
+                file_size=512,
+                checksum="abc123",
+            )
+        )
+        db.session.commit()
+
+        service = ExploreService()
+        films = service.filter(dataset_type="film", genre="Sci-Fi", min_year=1990, max_year=2020, min_rating=8.0)
+        assert _titles(films) == ["TMDB Classics"]
+        assert _titles(service.filter(dataset_type="uvl")) == ["Home Banking", "Car Configurator", "Smart Home"]
