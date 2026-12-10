@@ -68,7 +68,7 @@ def test_recovery_code_hashing_verifies_and_rejects():
     assert record.check_code("WRONG999") is False
 
 
-def test_totp_qr_and_verification_helpers():
+def test_totp_qr_generation_contains_issuer_and_png_data_uri():
     service = AuthenticationService()
     secret = service.generate_totp_secret()
     uri, data_uri = service.build_totp_qr_data_uri("alice@example.com", secret)
@@ -78,13 +78,46 @@ def test_totp_qr_and_verification_helpers():
     assert data_uri.startswith("data:image/png;base64,")
 
     valid_code = pyotp.TOTP(secret).now()
+    wrong_code = "000000" if valid_code != "000000" else "111111"
     assert service.verify_totp_code(secret, valid_code) is True
-    assert service.verify_totp_code(secret, "000000" if valid_code != "000000" else "111111") is False
-    assert service.verify_totp_code(secret, "12345") is False
-    assert service.verify_totp_code(secret, "abcdef") is False
-    assert service.verify_totp_code(None, valid_code) is False
+    assert service.verify_totp_code(secret, f" {valid_code[:3]} {valid_code[3:]} ") is True
+    assert service.verify_totp_code(secret, wrong_code) is False
 
 
-def test_normalize_recovery_code_handles_dashes_spaces_and_case():
-    assert AuthenticationService._normalize_recovery_code(" ab12-cd34 ") == "AB12CD34"
-    assert AuthenticationService._normalize_recovery_code(None) == ""
+@pytest.mark.parametrize(
+    ("secret_override", "code"),
+    [
+        (False, None),
+        (False, ""),
+        (False, "12345"),
+        (False, "1234567"),
+        (False, "abcdef"),
+        (True, "123456"),
+    ],
+    ids=[
+        "none-code",
+        "empty-code",
+        "too-short-5-digits",
+        "too-long-7-digits",
+        "non-numeric-6-chars",
+        "missing-secret",
+    ],
+)
+def test_verify_totp_code_rejects_boundary_and_malformed_inputs(secret_override, code):
+    service = AuthenticationService()
+    secret = None if secret_override else service.generate_totp_secret()
+    assert service.verify_totp_code(secret, code) is False
+
+
+@pytest.mark.parametrize(
+    ("raw_code", "expected"),
+    [
+        (" ab12-cd34 ", "AB12CD34"),
+        ("ab 12 cd 34", "AB12CD34"),
+        ("", ""),
+        (None, ""),
+    ],
+    ids=["trimmed-hyphen", "spaces-lowercase", "empty", "none"],
+)
+def test_normalize_recovery_code_handles_dashes_spaces_and_case(raw_code, expected):
+    assert AuthenticationService._normalize_recovery_code(raw_code) == expected

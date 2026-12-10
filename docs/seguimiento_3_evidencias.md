@@ -3,7 +3,7 @@
 **Proyecto:** Film-Hub (`Egc-FilmHub/Film-Hub`)  
 **Asignatura:** Evolución y Gestión de la Configuración (EGC 2026/2027)  
 **Fecha de corte:** 10/12/2026  
-**Ramas verificadas:** `trunk` (`e8b4a47`) y `main` (`d4f4d81` / `v1.2.0`, despliegue PROD `48554805401`)  
+**Ramas verificadas:** `trunk` (cierre `#34`, `Pytest` run `48580138945`) y `main` (`e61d8b3` / `v1.3.0`, despliegue PROD `48563079121`)  
 **Responsable de consolidación:** Juan Felipe Pardo Carrillo (`@jfpaardoo`) — QA
 
 > Documentos relacionados: [Metodología de CI/CD y Estrategia de Pruebas](Metodologia_CI-CD.md), [Entornos de Despliegue](entornos_despliegue_cicd.md), [ADR-003 (Docker Hub -> Render y webhook)](adrs/ADR-003-artefactos-inmutables-dockerhub-render.md), [Gestión de Bugs e Incidencias](gestion_bugs_e_incidencias.md) y [Descomposición de Work Items](descomposicion_work_items.md).
@@ -12,12 +12,12 @@
 
 ## 1. Bloque 1 — Estrategia, Inventario y Cobertura de Pruebas
 
-### 1.1. Resumen Global Verificado en `trunk` (`e8b4a47`)
+### 1.1. Resumen Global Verificado en `trunk` (`#34`, run `48580138945`)
 
-- **Suite rápida (`Pytest`, run `48553926719`):** `470 passed, 60 deselected` en `55.48s`.
-- **Suite E2E (`CI Full`, run `48553926481`):** `60 passed, 470 deselected` en `88.63s` sobre Chrome headless + MariaDB 12.0.2.
-- **Total de pruebas automatizadas:** **530 pruebas** (`470` no-E2E + `60` E2E Selenium).
-- **Cobertura global (`--cov=app --cov-fail-under=80`):** **82.72%** (`8.694` sentencias totales, `1.502` sin cubrir).
+- **Suite rápida (`Pytest`):** `510 passed, 60 deselected` (verificado en local y CI Nivel 1).
+- **Suite E2E (`CI Full`, run `48553926481`):** `60 passed, 510 deselected` en `88.63s` sobre Chrome headless + MariaDB 12.0.2.
+- **Total de pruebas automatizadas:** **570 pruebas** (`510` no-E2E + `60` E2E Selenium).
+- **Cobertura global (`--cov=app --cov-fail-under=80`):** **82.79%** (`8.725` sentencias totales, `1.502` sin cubrir).
 - **Pruebas de carga (Locust):** **10 ficheros `locustfile.py`** en `auth`, `dataset`, `explore`, `fakenodo`, `filmdataset`, `flamapy`, `hubfile`, `profile`, `public` y `team`.
 
 ### 1.2. Recuento Final por Módulo y Tipo
@@ -26,8 +26,8 @@
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `dataset` | 26 | 10 | 15 | 18 | 0 | 11 | **80** |
 | `filmdataset` | 40 | 4 | 6 | 5 | 5 (`test_seeders`) | 4 | **64** |
-| `auth` | 12 | 2 | 2 | 28 (`4` + `17` roles + `7` 2FA) | 0 | 6 | **50** |
-| `profile` | 5 | 7 | 8 | 19 (`9` + `10` sesiones) | 0 | 10 | **49** |
+| `auth` | 21 | 2 | 2 | 28 (`4` + `17` roles + `7` 2FA) | 0 | 6 | **59** |
+| `profile` | 5 | 7 | 8 | 50 (`9` + `10` sesiones + `31` forms) | 0 | 10 | **80** |
 | `explore` | 0 | 21 | 6 | 8 | 0 | 11 | **46** |
 | `zenodo` | 7 | 6 | 19 | 4 | 0 | 4 | **40** |
 | `fakenodo` | 17 | 0 | 4 | 16 | 0 | 0 | **37** |
@@ -38,7 +38,7 @@
 | `featuremodel` | 4 | 5 | 5 | 3 | 0 | 4 | **21** |
 | `public` | 0 | 0 | 3 | 7 | 0 | 6 | **16** |
 | `team` | 0 | 0 | 0 | 2 | 0 | 4 | **6** |
-| **Total** | **137** | **66** | **90** | **140** | **37** | **60** | **530** |
+| **Total** | **146** | **66** | **90** | **171** | **37** | **60** | **570** |
 
 ### 1.3. Recuento por Work Item e Integrante Responsable (Aportación Film-Hub)
 
@@ -50,7 +50,7 @@ El repositorio base heredado de UVLHub partía de la suite base de módulos here
 | **`#178` Core + `#27` (`WI-newdataset`)** | `@jfpaardoo` | `filmdataset` (`test_unit` 40 con parametrización, bordes y *pair-wise*; `test_repository` 4; `test_service` 6; `test_integration` 5) + `test_roles` (`BUG-01/02/03`) | Herencia *Joined Table*, validador CSV, métricas de película y regresiones RBAC/CSRF |
 | **`#178` UI + `#213` + `#22` + `#33`** | `@adriaradillam` | `filmdataset/tests/test_selenium.py` (4), `test_integration` badge/embed, `locustfile.py` (`badge.svg`, `fakenodo`), `tests/test_frontend_branding.py` (2) | Flujos E2E de subida CSV, insignias SVG/MD/HTML, branding y carga |
 | **`#188` + `#178-Filters` (`#5`)** | `@CGD5709` | `auth/tests/test_roles.py` + `test_selenium.py` RBAC, `explore` (`test_repository` +7, `test_integration` +2, `test_selenium` +5), `filmdataset/tests/test_seeders.py` (5) | RBAC (`admin`, `curator`, `user`), filtros cinematográficos extensibles y seeders TMDB |
-| **`#200` (`#8`)** | `@jfpaardoo` | `auth/tests/test_unit.py` (+3), `auth/tests/test_2fa.py` (7), `auth/tests/test_selenium.py` (`test_two_factor_auth_full_lifecycle`) | TOTP (RFC 6238), QR, 8 códigos de rescate hasheados, *remember me* y desactivación |
+| **`#200` (`#8`) + `#34`** | `@jfpaardoo` | `auth/tests/test_unit.py` (21 con parametrización y bordes TOTP), `auth/tests/test_2fa.py` (7), `auth/tests/test_selenium.py` (`test_two_factor_auth_full_lifecycle`) y `profile/tests/test_forms.py` (31 bordes en formularios) | TOTP (RFC 6238), QR, 8 códigos de rescate hasheados, *remember me*, desactivación y validación de formularios |
 | **`#202` (`#9`)** | `@LuisLucena5` | `auth/tests/test_unit.py` (+7 casos parametrizados), `profile/tests/test_sessions.py` (10) | Persistencia `UserSession`, tokens alternativos, revocación inmediata e IDOR |
 | **Infraestructura CI/CD (`#25`, `#17`, `#28`, `#30`)** | `@CGD5709`, `@adriaradillam` | `tests/test_ci_release_workflows.py` (3), `tests/test_render_config.py` (3), `tests/test_rollback_and_feature_flags.py` (18), `tests/test_database_port.py` (6) | Configuración Render, cadena lineal Alembic, workflows YAML, rollback y *feature flags* |
 
@@ -58,7 +58,7 @@ El repositorio base heredado de UVLHub partía de la suite base de módulos here
 
 - **Momento de ejecución:**
   - **Local (desarrollo):** `rosemary linter` y `pytest -m "not e2e"` antes de hacer `push`; `rosemary test <módulo> --e2e` bajo demanda con Docker Compose.
-  - **CI Nivel 1 (cada `push` a cualquier rama):** `Pytest` ejecuta las **470** pruebas rápidas (`not e2e`) con umbral mínimo `--cov-fail-under=80` y publica la tabla resumen en `$GITHUB_STEP_SUMMARY`.
+  - **CI Nivel 1 (cada `push` a cualquier rama):** `Pytest` ejecuta las **510** pruebas rápidas (`not e2e`) con umbral mínimo `--cov-fail-under=80` y publica la tabla resumen en `$GITHUB_STEP_SUMMARY`.
   - **CI Nivel 2 (`push` a `trunk`/`main` y `workflow_dispatch`):** `CI Full` ejecuta las **60** pruebas E2E de Selenium contra Flask + MariaDB 12.0.2 + Chrome headless y verifica la construcción de `Dockerfile.render`.
   - **Pruebas de carga (Locust):** ejecución manual controlada sobre entorno local o PRE (`locust -f ...`) para evitar saturar el plan gratuito de Render.
 - **Técnicas de diseño aplicadas:**
@@ -87,7 +87,7 @@ Cifras extraídas directamente de la API de GitHub (`gh run list --limit 500`, f
 | **CI Full** | `CI_full.yml` | `push` (`trunk`, `main`) + `workflow_dispatch` | 35 | 23 | 12 | 0 | **65.7%** | `48553926481` (`trunk`, `10/12`) |
 | **CD Docker Hub** | `CD_dockerhub.yml` | `workflow_run` (`CI Full`) + `push` tags `v*` + manual | 18 | 15 | 0 | 3 | **83.3%** | `48554555539` (`main`, `10/12`) |
 | **CD Deploy to Render** | `CD_render.yml` | `workflow_run` (`CD Docker Hub`) + manual | 21 | 9 | 2 | 10 | **42.9%** | `48554805401` (`main`, `10/12`) |
-| **CD Release and SBOM** | `CD_release.yml` | `push` tags `v*.*.*` + manual | 3 | 3 | 0 | 0 | **100.0%** | `48259781812` (`v1.2.0`, `09/12`) |
+| **CD Release and SBOM** | `CD_release.yml` | `push` tags `v*.*.*` + manual | 4 | 4 | 0 | 0 | **100.0%** | `48558018178` (`v1.3.0`, `10/12`) |
 | **Reusable Python Setup** | `_reusable_setup.yml` | `workflow_call` (invocado por `Pytest` y `CI Full`) | — | — | — | — | **—** | Reutilizado en `48553926719` y `48553926481` |
 | **Deploy on Webhook** *(eliminado `21/11`)* | `CD_webhook.yml` *(retirado)* | `workflow_run` | 4 | 0 | 4 | 0 | **0.0%** | Retirado y sustituido por Render (`ADR-003`) |
 
@@ -110,7 +110,7 @@ Cifras extraídas directamente de la API de GitHub (`gh run list --limit 500`, f
 
 - **PRE / Staging (`trunk` — `#17`):** `https://film-hub-pre.onrender.com`, BD MariaDB PRE independiente en `filess.io`, despliegue automático con imagen inmutable `:trunk-<short>` / `:pre` desde `CD_dockerhub.yml` y *smoke test* sobre `GET /health`.
 - **PROD (`main` — `#20`):** `https://film-hub-prod.onrender.com`, BD MariaDB PROD independiente en `filess.io`, `Auto-Deploy = Off`, entorno protegido `production` en GitHub con aprobación humana obligatoria (`@LuisLucena5` y `@CGD5709`) y *smoke test* sobre `GET /health`.
-- **Releases SemVer publicadas en `main` (`#28`):** `v1.0.0` (`05/12/2026`), `v1.1.0` (`08/12/2026`) y `v1.2.0` (`09/12/2026`), todas con artefactos inmutables en Docker Hub y adjuntos **SBOM SPDX-JSON (`sbom.spdx.json`, Syft)** e **informe de licencias (`licenses.md`, `pip-licenses`)**.
+- **Releases SemVer publicadas en `main` (`#28`):** `v1.0.0` (`05/12/2026`), `v1.1.0` (`08/12/2026`), `v1.2.0` (`09/12/2026`) y `v1.3.0` (`10/12/2026`), todas con artefactos inmutables en Docker Hub y adjuntos **SBOM SPDX-JSON (`sbom.spdx.json`, Syft)** e **informe de licencias (`licenses.md`, `pip-licenses`)**. Tras el repaso final de documentación y pruebas (`#34`), la siguiente versión de cierre corresponde a **`v1.3.1`** (incremento *patch* según SemVer al no añadir nueva funcionalidad de producto).
 - **Cambios en Docker respecto al fork base:**
   - `docker/entrypoints/render_entrypoint.sh`: enlace dinámico a `0.0.0.0:${PORT:-80}` y entrecomillado seguro de credenciales MariaDB (`#17`).
   - `app/__init__.py`: respeto explícito de `MARIADB_PORT` para proveedores externos como `filess.io`.
@@ -122,8 +122,8 @@ Cifras extraídas directamente de la API de GitHub (`gh run list --limit 500`, f
 
 ```mermaid
 flowchart LR
-    A["Push a rama efimera / trunk / main"] --> B["CI Nivel 1: Branches, Commits, Lint, Security, Pytest (470 tests, >=80%)"]
-    B -->|"Push a trunk o main"| C["CI Nivel 2 (CI_full.yml): 60 E2E Selenium + Build Dockerfile.render"]
+    B["Push a rama efimera / trunk / main"] --> B1["CI Nivel 1: Branches, Commits, Lint, Security, Pytest (510 tests, >=80%)"]
+    B1 -->|"Push a trunk o main"| C["CI Nivel 2 (CI_full.yml): 60 E2E Selenium + Build Dockerfile.render"]
     C -->|"success"| D["CD Docker Hub (CD_dockerhub.yml): publica :sha-short, :pre/:prod, :vX.Y.Z"]
     D -->|"trunk -> PRE automatico"| E["Render PRE (film-hub-pre.onrender.com) + Smoke Test /health"]
     D -->|"main -> verify-ci-gate (6 checks)"| F["Aprobacion manual GitHub Environment production"]
@@ -136,9 +136,9 @@ flowchart LR
 
 | Métrica DORA | Valor observado en Git / Actions | Evidencia / Interpretación |
 | :--- | :--- | :--- |
-| **Frecuencia de despliegue (*Deployment Frequency*)** | **3 releases SemVer** (`v1.0.0`, `v1.1.0`, `v1.2.0`) + **9 despliegues `CD Deploy to Render` exitosos** en la última semana | Entregas incrementales continuas en PRE (`trunk`) y PROD (`main`) tras cerrar el bloque base de CI/CD (`05/12`–`10/12`) |
+| **Frecuencia de despliegue (*Deployment Frequency*)** | **4 releases SemVer** (`v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.3.0`) + **9 despliegues `CD Deploy to Render` exitosos** en la última semana | Entregas incrementales continuas en PRE (`trunk`) y PROD (`main`) tras cerrar el bloque base de CI/CD (`05/12`–`10/12`) |
 | **Tiempo de entrega de cambios (*Lead Time for Changes*)** | **< 1 día** en la fase final (media ~5–15 min de pipeline CI/CD desde merge a `trunk`/`main` hasta `/health` en verde) | `Pytest` (~2m 20s) + `CI Full` (~3m 20s) + `CD Docker Hub` (~1m 20s) + `CD Deploy to Render` (~1m 15s) |
-| **Tasa de fallos en cambios (*Change Failure Rate*)** | **0%** en los despliegues de `main` desde la puesta en marcha de `production` (`#20`) | Ninguna release (`v1.0.0`–`v1.2.0`) ni despliegue tras `verify-ci-gate` rompió `/health` en PROD |
+| **Tasa de fallos en cambios (*Change Failure Rate*)** | **0%** en los despliegues de `main` desde la puesta en marcha de `production` (`#20`) | Ninguna release (`v1.0.0`–`v1.3.0`) ni despliegue tras `verify-ci-gate` rompió `/health` en PROD |
 | **Tiempo medio de recuperación (*MTTR*)** | **~1–3 horas** en incidentes de CI (`CI_full` `#31`) / **< 2 min** por *rollback* declarativo en Render | `BUG-04` diagnosticado y resuelto en `#31`; *rollback* por tag inmutable validado en `#30` |
 | **Tasa de retrabajo / *rollback* (*Rework Rate*)** | **Bajo** (1 bug de *flakiness* E2E `#31`, 0 *rollbacks* de emergencia en producción) | Los filtros previos de CI Nivel 1 (`98%`–`100%`) y revisión pre-merge contuvieron los fallos antes de `main` |
 
