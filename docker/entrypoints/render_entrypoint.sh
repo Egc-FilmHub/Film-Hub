@@ -57,6 +57,9 @@ else
     flask db upgrade
 fi
 
+# Seed curated Film-Hub demo datasets idempotently when enabled (PRE by default or AUTO_SEED_DEMO=true)
+python -m app.features.filmdataset.seeders
+
 # Start the application using Gunicorn, respecting Render's dynamic PORT (default 80)
-# Set the logging level to info and the timeout to 3600 seconds
-exec gunicorn --bind "0.0.0.0:${PORT:-80}" app:app --log-level info --timeout 3600
+# Multiple threads avoid single-worker deadlocks when calling /fakenodo inside the same container.
+exec gunicorn --bind "0.0.0.0:${PORT:-80}" --threads "${GUNICORN_THREADS:-4}" app:app --log-level info --timeout 3600
