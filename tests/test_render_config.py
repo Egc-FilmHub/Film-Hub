@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from app.feature_loader import declared_features
+from app.features.filmdataset.seeders import should_auto_seed_demo
 
 pytestmark = pytest.mark.unit
 
@@ -25,6 +26,49 @@ def test_render_entrypoint_uses_dynamic_port_and_lf_endings():
     text = raw.decode("utf-8")
     assert "0.0.0.0:${PORT:-80}" in text
     assert "0.0.0.0:80" not in text
+    assert "python -m app.features.filmdataset.seeders" in text
+    assert "--threads" in text
+
+
+@pytest.mark.parametrize(
+    ("auto_seed_env", "domain_env", "expected"),
+    [
+        ("true", "", True),
+        ("1", "film-hub-prod.onrender.com", True),
+        ("yes", "localhost", True),
+        ("false", "film-hub-pre.onrender.com", False),
+        ("0", "film-hub-pre.onrender.com", False),
+        ("no", "film-hub-pre.onrender.com", False),
+        ("", "film-hub-pre.onrender.com", True),
+        ("", "film-hub-prod.onrender.com", False),
+        ("", "localhost", False),
+        ("", "", False),
+    ],
+    ids=[
+        "explicit-true",
+        "explicit-1-overrides-prod",
+        "explicit-yes",
+        "explicit-false-overrides-pre",
+        "explicit-0-overrides-pre",
+        "explicit-no-overrides-pre",
+        "pre-domain-auto-enabled",
+        "prod-domain-disabled-by-default",
+        "localhost-disabled-by-default",
+        "empty-disabled-by-default",
+    ],
+)
+def test_should_auto_seed_demo_rules(monkeypatch, auto_seed_env, domain_env, expected):
+    if auto_seed_env:
+        monkeypatch.setenv("AUTO_SEED_DEMO", auto_seed_env)
+    else:
+        monkeypatch.delenv("AUTO_SEED_DEMO", raising=False)
+
+    if domain_env:
+        monkeypatch.setenv("DOMAIN", domain_env)
+    else:
+        monkeypatch.delenv("DOMAIN", raising=False)
+
+    assert should_auto_seed_demo() is expected
 
 
 def test_alembic_migrations_form_single_linear_chain():

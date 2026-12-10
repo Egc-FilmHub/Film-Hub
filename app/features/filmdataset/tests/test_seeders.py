@@ -12,7 +12,12 @@ from app.features.dataset.models import DataSet, PublicationType
 from app.features.dataset.seeders import DataSetSeeder
 from app.features.explore.repositories import ExploreRepository
 from app.features.filmdataset.models import FilmDataset
-from app.features.filmdataset.seeders import CSV_EXAMPLES_DIR, SEEDED_FILM_DATASETS, FilmdatasetSeeder
+from app.features.filmdataset.seeders import (
+    CSV_EXAMPLES_DIR,
+    SEEDED_FILM_DATASETS,
+    FilmdatasetSeeder,
+    ensure_demo_datasets_seeded,
+)
 from app.features.filmdataset.services import FilmdatasetService, FilmMetricsService
 from app.features.filmdataset.validator import FilmCSVValidator
 
@@ -109,3 +114,51 @@ def test_all_seeders_load_uvl_and_film_datasets_together(test_app, clean_databas
         assert len(repo.filter(dataset_type="any")) == 4 + len(SEEDED_FILM_DATASETS)
         assert len(repo.filter(dataset_type="uvl")) == 4
         assert len(repo.filter(dataset_type="film")) == len(SEEDED_FILM_DATASETS)
+
+
+def test_ensure_demo_datasets_seeded_is_idempotent_restores_csv_and_serves_explore_and_badge(
+    test_app,
+    test_client,
+    clean_database,
+    tmp_path,
+    monkeypatch,
+):
+    monkeypatch.setenv("WORKING_DIR", str(tmp_path))
+
+    with test_app.app_context():
+        first_count = ensure_demo_datasets_seeded()
+        second_count = ensure_demo_datasets_seeded()
+
+        assert first_count == len(SEEDED_FILM_DATASETS)
+        assert second_count == len(SEEDED_FILM_DATASETS)
+        assert User.query.count() == 2
+
+        first_film = FilmDataset.query.order_by(FilmDataset.id.asc()).first()
+        service = FilmdatasetService()
+        csv_path = Path(service.get_csv_path(first_film))
+        assert csv_path.is_file()
+
+        # Simulate Render ephemeral disk reset while DB persists: re-seeding must restore missing CSVs.
+        csv_path.unlink()
+        assert not csv_path.is_file()
+
+        ensure_demo_datasets_seeded()
+        assert csv_path.is_file()
+        preview = service.get_preview_rows(first_film, page=1, per_page=5)
+        assert preview["total"] == first_film.total_movies
+
+    explore_resp = test_client.post("/explore", json={})
+    assert explore_resp.status_code == 200
+    explore_titles = {item["title"] for item in explore_resp.get_json()}
+    for spec in SEEDED_FILM_DATASETS:
+        assert spec["title"] in explore_titles
+
+    doi = SEEDED_FILM_DATASETS[0]["dataset_doi"]
+    doi_resp = test_client.get(f"/doi/{doi}/")
+    assert doi_resp.status_code == 200
+    assert 'id="open_badge_modal"' in doi_resp.get_data(as_text=True)
+
+    badge_resp = test_client.get(f"/doi/{doi}/badge.svg")
+    assert badge_resp.status_code == 200
+    assert "image/svg+xml" in badge_resp.content_type
+    assert "<svg" in badge_resp.get_data(as_text=True)
