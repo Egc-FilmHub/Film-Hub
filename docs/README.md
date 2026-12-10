@@ -17,11 +17,11 @@ La carpeta `docs/` organiza los procedimientos, especificaciones y registros que
 - **[Guía Operativa de Gestión de Issues, Tablero y Reglas Git](guia_gestion_issues_y_tablero.md)**: Plantillas oficiales, catálogo cerrado de etiquetas, criterios de priorización, flujo del tablero y formatos de comentarios estructurados.
 - **[Entornos de Despliegue](entornos_despliegue_cicd.md)**: Especificación de los cuatro entornos del proyecto (Desarrollo local con Docker/DevContainer, Pruebas/CI en GitHub Actions, Preproducción y Producción en Render.com), variables, secretos y planes de Rollback/Rollforward.
 - **[Metodología de CI/CD y Estrategia de Pruebas](Metodologia_CI-CD.md)**: Flujos en GitHub Actions (CI Nivel 1, CI Nivel 2 con Selenium, Releases SemVer con SBOM y CD con imágenes inmutables), criterios de diseño de pruebas del Cap. 4 y auditoría base del fork.
-- **[Dossier Técnico de Evidencias — Seguimiento 3](seguimiento_3_evidencias.md)**: Métricas reales de pruebas (530 tests, 82.72% cobertura), ratios de CI/CD, diagrama del pipeline, métricas DORA, incongruencias y lecciones aprendidas (`#21`).
+- **[Dossier Técnico de Evidencias — Seguimiento 3](seguimiento_3_evidencias.md)**: Métricas reales de pruebas (570 tests, 82.79% cobertura), ratios de CI/CD, diagrama del pipeline, métricas DORA, incongruencias y lecciones aprendidas (`#21`, `#34`).
 - **[Descomposición de Work Items](descomposicion_work_items.md)**: Estructura de descomposición de los 6 Work Items asignados al equipo de 4 integrantes (#177, #178, #188, #213, #200, #202), mapa conjunto `T0`-`T16` y balance de revisiones.
 - **[Plan de Acción y Reparto de Mejoras (`T0`-`T16`)](plan_accion_mejoras.md)**: Especificación detallada de tareas técnicas, calendario, dependencias, procedimiento de limpieza del fork y balance de carga del equipo.
 - **[Gestión de Bugs e Incidencias](gestion_bugs_e_incidencias.md)**: Procedimiento ágil, ciclo de depuración en 4 fases (Cap. 5) y tabla centralizada de registro de defectos (`BUG-01`–`BUG-04`).
-- **[Registro y Toma de Decisiones](toma_de_decisiones.md)**: Marco de gobernanza del equipo con requisito de acuerdo unánime (4 de 4) y tabla viva de decisiones (`DEC-001`–`DEC-006`).
+- **[Registro y Toma de Decisiones](toma_de_decisiones.md)**: Marco de gobernanza del equipo con requisito de acuerdo unánime (4 de 4) y tabla viva de decisiones (`DEC-001`–`DEC-007`).
 
 ### 2. Diario de Equipo y Actas (`docs/diario_equipo/`)
 - **[Acta Fundacional del Equipo](diario_equipo/acta_fundacional.md)**: Documento de constitución del equipo con asignación de perfiles y Work Items.
@@ -31,6 +31,7 @@ La carpeta `docs/` organiza los procedimientos, especificaciones y registros que
 - **[Acta de Reunión - 30/11/2026](diario_equipo/acta_reunion_2026_11_30.md)**: Acta de diagnóstico técnico pre-Seguimiento 3 y ampliación del plan (`T11`-`T16`).
 - **[Acta de Reunión - 02/12/2026](diario_equipo/acta_reunion_2026_12_02.md)**: Acta de revisión técnica de propuestas (`P1`-`P6`), secuenciación CI/CD y reparto pre-Seguimiento 3.
 - **[Acta de Reunión - 07/12/2026](diario_equipo/acta_reunion_2026_12_07.md)**: Acta de reasignaciones, seguimiento técnico y acuerdo de identidad visual del frontend (`#32`).
+- **[Acta de Reunión - 10/12/2026](diario_equipo/acta_reunion_2026_12_10.md)**: Acta de cierre del proyecto, repaso final de calidad, organización del vídeo de entrega y de la defensa (`#34`).
 
 ### 3. Plantillas Operativas (`docs/plantillas/`)
 - **[Plantilla de Decisión Arquitectónica (ADR)](plantillas/plantilla_decision_tecnica_ADR.md)**: Modelo para justificar y documentar decisiones técnicas y de diseño relevantes, incluyendo trazabilidad de asistencia con IA (Cap. 5.5).
