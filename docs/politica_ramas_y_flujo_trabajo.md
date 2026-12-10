@@ -178,7 +178,7 @@ git push origin --delete feature/WI-200-2fa-totp
 
 Las Pull Requests quedan reservadas de forma exclusiva para la comunicacion y colaboracion **entre distintos grupos**:
 
-- **Caso 1: Contribucion a otro equipo**: Cuando el equipo Film-Hub detecta un bug o propone una mejora en el repositorio de otro grupo de la asignatura, se abre una Pull Request formal hacia el repositorio de dicho equipo utilizando la [Plantilla de Pull Request entre Equipos](plantillas/plantilla_pull_request.md).
+- **Caso 1: Contribucion a otro equipo**: Cuando el equipo Film-Hub detecta un bug o propone una mejora en el repositorio de otro grupo de la asignatura, se abre una Pull Request formal hacia el repositorio de dicho equipo siguiendo su plantilla de Pull Request.
 - **Caso 2: Recepcion de propuesta de otro equipo**: Si otro grupo envia una Pull Request a Film-Hub, el equipo evalua los cambios, ejecuta los flujos de CI, debate la propuesta en reunion y decide si aceptarla o rechazarla.
 
 ---
