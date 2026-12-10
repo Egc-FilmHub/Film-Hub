@@ -4,14 +4,21 @@ from datetime import datetime, timedelta, timezone
 
 from splent_framework.seeders.BaseSeeder import BaseSeeder
 
-from app.features.auth.models import User
+from app import db
+from app.features.auth.models import ROLE_ADMIN, ROLE_USER, User
 from app.features.dataset.models import Author, DSMetaData, PublicationType
 from app.features.dataset.services import calculate_checksum_and_size
 from app.features.filmdataset.models import FilmDataset
 from app.features.filmdataset.services import FilmMetricsService
 from app.features.filmdataset.validator import FilmCSVValidator
+from app.features.profile.models import UserProfile
 
 CSV_EXAMPLES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "csv_examples")
+
+DEMO_USERS = [
+    {"email": "user1@example.com", "role": ROLE_ADMIN, "name": "John", "surname": "Doe"},
+    {"email": "user2@example.com", "role": ROLE_USER, "name": "Jane", "surname": "Doe"},
+]
 
 SEEDED_FILM_DATASETS = [
     {
@@ -76,11 +83,23 @@ class FilmdatasetSeeder(BaseSeeder):
         base_created_at = datetime.now(timezone.utc)
 
         for idx, spec in enumerate(SEEDED_FILM_DATASETS):
+            src_path = os.path.join(CSV_EXAMPLES_DIR, spec["csv_filename"])
             existing_meta = DSMetaData.query.filter_by(dataset_doi=spec["dataset_doi"]).first()
             if existing_meta is not None:
+                existing_film = FilmDataset.query.filter_by(ds_meta_data_id=existing_meta.id).first()
+                if existing_film is not None:
+                    dest_folder = os.path.join(
+                        working_dir,
+                        "uploads",
+                        f"user_{existing_film.user_id}",
+                        f"dataset_{existing_film.id}",
+                    )
+                    dest_path = os.path.join(dest_folder, existing_film.csv_filename)
+                    if not os.path.isfile(dest_path) and os.path.isfile(src_path):
+                        os.makedirs(dest_folder, exist_ok=True)
+                        shutil.copy(src_path, dest_path)
                 continue
 
-            src_path = os.path.join(CSV_EXAMPLES_DIR, spec["csv_filename"])
             validation = validator.validate_file(src_path)
             if not validation.is_valid:
                 raise ValueError(f"Invalid seed CSV '{spec['csv_filename']}': {'; '.join(validation.errors)}")
@@ -135,3 +154,71 @@ class FilmdatasetSeeder(BaseSeeder):
             dest_folder = os.path.join(working_dir, "uploads", f"user_{owner.id}", f"dataset_{film_dataset.id}")
             os.makedirs(dest_folder, exist_ok=True)
             shutil.copy(src_path, os.path.join(dest_folder, spec["csv_filename"]))
+
+
+def should_auto_seed_demo() -> bool:
+    """Enable automatic demo seeding on PRE or whenever AUTO_SEED_DEMO is explicitly set."""
+    flag = os.getenv("AUTO_SEED_DEMO", "").strip().lower()
+    if flag in {"1", "true", "yes", "on"}:
+        return True
+    if flag in {"0", "false", "no", "off"}:
+        return False
+
+    domain = os.getenv("DOMAIN", "").strip().lower()
+    return "-pre." in domain
+
+
+def ensure_demo_datasets_seeded() -> int:
+    """Create demo users if missing and seed curated Film-Hub datasets idempotently."""
+    demo_password = os.getenv("DEMO_SEED_PASSWORD", "1234")
+    created_or_updated = False
+
+    for spec in DEMO_USERS:
+        user = User.query.filter_by(email=spec["email"]).first()
+        if user is None:
+            user = User(email=spec["email"], password=demo_password, role=spec["role"])
+            db.session.add(user)
+            db.session.flush()
+            db.session.add(
+                UserProfile(
+                    user_id=user.id,
+                    orcid="",
+                    affiliation="Film-Hub",
+                    name=spec["name"],
+                    surname=spec["surname"],
+                )
+            )
+            created_or_updated = True
+        elif user.profile is None:
+            db.session.add(
+                UserProfile(
+                    user_id=user.id,
+                    orcid="",
+                    affiliation="Film-Hub",
+                    name=spec["name"],
+                    surname=spec["surname"],
+                )
+            )
+            created_or_updated = True
+
+    if created_or_updated:
+        db.session.commit()
+
+    FilmdatasetSeeder().run()
+    return FilmDataset.query.count()
+
+
+def _run_cli() -> None:
+    if not should_auto_seed_demo():
+        print("Skipping demo dataset seeding (AUTO_SEED_DEMO not enabled).")
+        return
+
+    from app import app as flask_app
+
+    with flask_app.app_context():
+        total = ensure_demo_datasets_seeded()
+        print(f"Film-Hub demo datasets ready: {total}")
+
+
+if __name__ == "__main__":
+    _run_cli()
