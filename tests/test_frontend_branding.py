@@ -33,6 +33,7 @@ def test_landing_page_renders_filmhub_branding_without_uvlhub_links(test_client)
     assert "fh-brand-grad-inline" in html
     assert "filmhub-favicon.svg" in html
     assert "filmhub-hero" in html
+    assert "Explore Movie Catalog" in html
     assert "What is <b>Film-Hub</b>?" in html
     assert "https://github.com/Egc-FilmHub/Film-Hub" in html
     assert "feather feather-home" in html
